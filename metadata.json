@@ -1,0 +1,6 @@
+{
+  "name": "KBI OUTLET",
+  "description": "KBI Outlet — Clothing for women, men, girls and boys, with everyday styles, new arrivals, wholesale enquiries, and full store management.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
