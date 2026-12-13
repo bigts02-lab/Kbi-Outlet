@@ -12,7 +12,13 @@ import {
   Truck,
   XCircle,
 } from 'lucide-react';
-import type { ContactInquiry, ContactTopic, RegisteredUser } from '../types/store';
+import type {
+  ContactInquiry,
+  ContactTopic,
+  CookieConsentPreferences,
+  RegisteredUser,
+} from '../types/store';
+import { BotVerification } from './BotVerification';
 
 export type InfoPageKind =
   | 'about'
@@ -29,6 +35,9 @@ interface InfoPagesProps {
   page: InfoPageKind;
   currentUser: RegisteredUser | null;
   preDispatchCancellationEnabled?: boolean;
+  botProtectionEnabled?: boolean;
+  cookieConsent?: CookieConsentPreferences;
+  onOpenCookiePreferences?: () => void;
   initialTopic?: ContactTopic;
   initialOrderNumber?: string;
   onNavigate: (path: string) => void;
@@ -45,6 +54,7 @@ interface InfoPagesProps {
     productsOfInterest?: string;
     estimatedQuantity?: string;
     message: string;
+    humanToken?: string;
   }) => Promise<ContactInquiry>;
 }
 
@@ -115,6 +125,9 @@ export const InfoPages: React.FC<InfoPagesProps> = ({
   page,
   currentUser,
   preDispatchCancellationEnabled = true,
+  botProtectionEnabled = true,
+  cookieConsent,
+  onOpenCookiePreferences,
   initialTopic = 'General Enquiries',
   initialOrderNumber = '',
   onNavigate,
@@ -130,6 +143,8 @@ export const InfoPages: React.FC<InfoPagesProps> = ({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [createdInquiry, setCreatedInquiry] = useState<ContactInquiry | null>(null);
+  const [contactHumanToken, setContactHumanToken] = useState('');
+  const [contactBotReset, setContactBotReset] = useState(0);
 
   // Wholesale 9-field state
   const [wsFullName, setWsFullName] = useState(currentUser?.name ?? '');
@@ -144,6 +159,8 @@ export const InfoPages: React.FC<InfoPagesProps> = ({
   const [wsSubmitting, setWsSubmitting] = useState(false);
   const [wsError, setWsError] = useState('');
   const [wsCreated, setWsCreated] = useState<ContactInquiry | null>(null);
+  const [wsHumanToken, setWsHumanToken] = useState('');
+  const [wsBotReset, setWsBotReset] = useState(0);
 
   // Cancellation state
   const [cancelOrderNum, setCancelOrderNum] = useState(initialOrderNumber);
@@ -176,10 +193,18 @@ export const InfoPages: React.FC<InfoPagesProps> = ({
         customerEmail: customerEmail.trim(),
         customerPhone: customerPhone.trim() || undefined,
         message: message.trim(),
+        humanToken: contactHumanToken || undefined,
       });
       setCreatedInquiry(created);
+      setContactHumanToken('');
+      setContactBotReset((n) => n + 1);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to send your message.');
+      const msg = err instanceof Error ? err.message : 'Unable to send your message.';
+      setError(msg);
+      if (msg.toLowerCase().includes('bot') || msg.toLowerCase().includes('verification')) {
+        setContactHumanToken('');
+        setContactBotReset((n) => n + 1);
+      }
     } finally {
       setSubmitting(false);
     }
@@ -211,10 +236,18 @@ export const InfoPages: React.FC<InfoPagesProps> = ({
         productsOfInterest: wsProducts.trim(),
         estimatedQuantity: wsQuantity.trim() || undefined,
         message: summaryMessage,
+        humanToken: wsHumanToken || undefined,
       });
       setWsCreated(created);
+      setWsHumanToken('');
+      setWsBotReset((n) => n + 1);
     } catch (err) {
-      setWsError(err instanceof Error ? err.message : 'Unable to submit wholesale enquiry.');
+      const msg = err instanceof Error ? err.message : 'Unable to submit wholesale enquiry.';
+      setWsError(msg);
+      if (msg.toLowerCase().includes('bot') || msg.toLowerCase().includes('verification')) {
+        setWsHumanToken('');
+        setWsBotReset((n) => n + 1);
+      }
     } finally {
       setWsSubmitting(false);
     }
@@ -520,6 +553,14 @@ export const InfoPages: React.FC<InfoPagesProps> = ({
                   />
                 </div>
 
+                <BotVerification
+                  enabled={botProtectionEnabled}
+                  value={wsHumanToken}
+                  onVerify={setWsHumanToken}
+                  resetSignal={wsBotReset}
+                  idPrefix="wholesale-bot"
+                />
+
                 {wsError && <p role="alert" className="text-xs font-medium text-[#9E2A2B]">{wsError}</p>}
 
                 <button
@@ -662,6 +703,14 @@ export const InfoPages: React.FC<InfoPagesProps> = ({
                   className="mt-1.5 w-full border border-[#D6CFC3] bg-white p-3.5 text-sm focus:border-[#111113] focus:outline-none"
                 />
               </div>
+
+              <BotVerification
+                enabled={botProtectionEnabled}
+                value={contactHumanToken}
+                onVerify={setContactHumanToken}
+                resetSignal={contactBotReset}
+                idPrefix="contact-bot"
+              />
 
               {error && <p role="alert" className="text-xs font-medium text-[#9E2A2B]">{error}</p>}
 
@@ -892,6 +941,39 @@ export const InfoPages: React.FC<InfoPagesProps> = ({
               <li>• Keep your shopping experience smooth and secure</li>
               <li>• We never sell your personal information to third parties</li>
             </ul>
+            <div className="mt-6 border border-[#E5E0D8] bg-[#FAF8F5] p-5">
+              <h2 className="font-display text-2xl font-semibold text-[#111113]">
+                Cookies &amp; Your Preferences
+              </h2>
+              <p className="mt-1.5 text-xs leading-relaxed text-[#57534E]">
+                KBI Outlet uses essential browser cookies for account sign-in, basket security, and human verification. Preference and analytics cookies are optional and only set if you accept them.
+              </p>
+              {cookieConsent && (
+                <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-xs text-[#44403C]">
+                  <span>
+                    Essential Cookies: <strong className="text-[#166534]">Always Active</strong>
+                  </span>
+                  <span>
+                    Preference Cookies:{' '}
+                    <strong>{cookieConsent.preferences ? 'Enabled' : 'Declined'}</strong>
+                  </span>
+                  <span>
+                    Analytics Cookies:{' '}
+                    <strong>{cookieConsent.analytics ? 'Enabled' : 'Declined'}</strong>
+                  </span>
+                </div>
+              )}
+              {onOpenCookiePreferences && (
+                <button
+                  type="button"
+                  onClick={onOpenCookiePreferences}
+                  className="mt-4 inline-flex min-h-[40px] items-center border border-[#111113] bg-white px-4 text-xs font-semibold tracking-wider text-[#111113] uppercase transition-colors hover:bg-[#111113] hover:text-white"
+                >
+                  Manage or Decline Cookies
+                </button>
+              )}
+            </div>
+
             <p className="mt-6">
               If you have any questions about your information or would like to update your preferences, please{' '}
               <button

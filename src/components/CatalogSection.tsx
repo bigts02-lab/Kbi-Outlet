@@ -23,7 +23,6 @@ interface CatalogSectionProps {
   onToggleWishlist: (productId: string) => void;
   onQuickAdd: (product: Product) => void;
   onOpenProduct: (product: Product) => void;
-  onQuickView?: (product: Product) => void;
   onNavigate?: (path: string) => void;
   standalonePage?: boolean;
 }
@@ -155,7 +154,6 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
   onToggleWishlist,
   onQuickAdd,
   onOpenProduct,
-  onQuickView,
   onNavigate,
   standalonePage = false,
 }) => {
@@ -332,7 +330,6 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
                 onOpenProduct={onOpenProduct}
                 onToggleWishlist={onToggleWishlist}
                 onQuickAdd={onQuickAdd}
-                onQuickView={onQuickView}
               />
             </RevealStaggerItem>
           ))}

@@ -2,10 +2,12 @@ import React, { useEffect, useState } from 'react';
 import { ArrowLeft, CheckCircle2, MessageSquare, RotateCcw, XCircle } from 'lucide-react';
 import type { ContactInquiry, ContactTopic, RegisteredUser, ReturnRequest } from '../types/store';
 import { validateReturnInput } from '../utils/storeLogic';
+import { BotVerification } from './BotVerification';
 
 interface ReturnsPageProps {
   currentUser: RegisteredUser | null;
   preDispatchCancellationEnabled: boolean;
+  botProtectionEnabled?: boolean;
   initialOrderNumber?: string;
   initialEmail?: string;
   onNavigate: (path: string) => void;
@@ -15,6 +17,7 @@ interface ReturnsPageProps {
     customerEmail: string;
     reason: string;
     details: string;
+    humanToken?: string;
   }) => Promise<ReturnRequest>;
   onCancelOrderByNumber: (orderNumber: string, email: string) => Promise<void>;
   onSubmitContactCancel: (payload: {
@@ -23,6 +26,7 @@ interface ReturnsPageProps {
     customerName: string;
     customerEmail: string;
     message: string;
+    humanToken?: string;
   }) => Promise<ContactInquiry>;
 }
 
@@ -37,6 +41,7 @@ const RETURN_REASONS = [
 export const ReturnsPage: React.FC<ReturnsPageProps> = ({
   currentUser,
   preDispatchCancellationEnabled,
+  botProtectionEnabled = true,
   initialOrderNumber = '',
   initialEmail = '',
   onNavigate,
@@ -52,6 +57,8 @@ export const ReturnsPage: React.FC<ReturnsPageProps> = ({
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
   const [createdReturn, setCreatedReturn] = useState<ReturnRequest | null>(null);
+  const [returnHumanToken, setReturnHumanToken] = useState('');
+  const [returnBotReset, setReturnBotReset] = useState(0);
 
   const [cancelOrderNum, setCancelOrderNum] = useState(initialOrderNumber);
   const [cancelName, setCancelName] = useState(currentUser?.name ?? '');
@@ -60,6 +67,8 @@ export const ReturnsPage: React.FC<ReturnsPageProps> = ({
   const [cancelling, setCancelling] = useState(false);
   const [cancelMsg, setCancelMsg] = useState('');
   const [cancelErr, setCancelErr] = useState('');
+  const [cancelHumanToken, setCancelHumanToken] = useState('');
+  const [cancelBotReset, setCancelBotReset] = useState(0);
 
   useEffect(() => {
     if (initialOrderNumber) {
@@ -92,10 +101,18 @@ export const ReturnsPage: React.FC<ReturnsPageProps> = ({
         customerEmail: customerEmail.trim(),
         reason,
         details: details.trim(),
+        humanToken: returnHumanToken || undefined,
       });
       setCreatedReturn(created);
+      setReturnHumanToken('');
+      setReturnBotReset((n) => n + 1);
     } catch (err) {
-      setErrors({ form: err instanceof Error ? err.message : 'Unable to submit return request.' });
+      const msg = err instanceof Error ? err.message : 'Unable to submit return request.';
+      setErrors({ form: msg });
+      if (msg.toLowerCase().includes('bot') || msg.toLowerCase().includes('verification')) {
+        setReturnHumanToken('');
+        setReturnBotReset((n) => n + 1);
+      }
     } finally {
       setSubmitting(false);
     }
@@ -138,13 +155,21 @@ export const ReturnsPage: React.FC<ReturnsPageProps> = ({
         customerName: cancelName.trim(),
         customerEmail: cancelEmail.trim(),
         message: cancelReasonMsg.trim(),
+        humanToken: cancelHumanToken || undefined,
       });
       setCancelMsg(
         `Cancellation message #${created.inquiryNumber} for Order #${cancelOrderNum.trim().toUpperCase()} has been sent to our support team.`,
       );
       setCancelReasonMsg('');
+      setCancelHumanToken('');
+      setCancelBotReset((n) => n + 1);
     } catch (err) {
-      setCancelErr(err instanceof Error ? err.message : 'Unable to send cancellation message.');
+      const msg = err instanceof Error ? err.message : 'Unable to send cancellation message.';
+      setCancelErr(msg);
+      if (msg.toLowerCase().includes('bot') || msg.toLowerCase().includes('verification')) {
+        setCancelHumanToken('');
+        setCancelBotReset((n) => n + 1);
+      }
     } finally {
       setCancelling(false);
     }
@@ -297,7 +322,15 @@ export const ReturnsPage: React.FC<ReturnsPageProps> = ({
                 />
               </div>
 
-              {errors.form && <p className="text-xs font-medium text-[#9E2A2B]">{errors.form}</p>}
+              <BotVerification
+                enabled={botProtectionEnabled}
+                value={returnHumanToken}
+                onVerify={setReturnHumanToken}
+                resetSignal={returnBotReset}
+                idPrefix="return-bot"
+              />
+
+              {errors.form && <p role="alert" className="text-xs font-medium text-[#9E2A2B]">{errors.form}</p>}
 
               <button
                 type="submit"
@@ -353,6 +386,14 @@ export const ReturnsPage: React.FC<ReturnsPageProps> = ({
                     className="mt-1.5 min-h-[42px] w-full border border-[#D6CFC3] bg-white px-3 text-sm focus:border-[#111113] focus:outline-none"
                   />
                 </div>
+
+                <BotVerification
+                  enabled={botProtectionEnabled}
+                  value={cancelHumanToken}
+                  onVerify={setCancelHumanToken}
+                  resetSignal={cancelBotReset}
+                  idPrefix="cancel-contact-bot"
+                />
 
                 {cancelErr && (
                   <p role="alert" className="text-xs font-medium text-[#9E2A2B]">

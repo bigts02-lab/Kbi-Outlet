@@ -1,0 +1,903 @@
+{
+  "products": [
+    {
+      "id": "kbi-w-01",
+      "title": "Belted Stone Trench Coat",
+      "category": "Women",
+      "subcategory": "Coats & Jackets",
+      "price": 139.99,
+      "originalPrice": 215,
+      "tag": "Best Seller",
+      "description": "A comfortable, easy-to-style double-breasted trench coat with side pockets and a removable waist tie for work or weekend outings.",
+      "sizes": [
+        "XS",
+        "S",
+        "M",
+        "L"
+      ],
+      "media": [
+        {
+          "id": "m-w-01-a",
+          "url": "/src/assets/images/lookbook_woman_coat_1796962219317.jpg",
+          "type": "image",
+          "source": "preset",
+          "name": "Stone Trench Coat Front"
+        },
+        {
+          "id": "m-w-01-b",
+          "url": "/src/assets/images/hero_winter_outerwear_1796962219019.jpg",
+          "type": "image",
+          "source": "preset",
+          "name": "Coat Styling View"
+        }
+      ],
+      "featured": true,
+      "inStock": true,
+      "enabled": true,
+      "createdAt": "2026-12-11T09:15:00.000Z"
+    },
+    {
+      "id": "kbi-m-01",
+      "title": "Charcoal Smart Wool Coat",
+      "category": "Men",
+      "subcategory": "Coats & Jackets",
+      "price": 159.99,
+      "originalPrice": 240,
+      "tag": "Sale",
+      "description": "A clean-cut charcoal wool coat that pairs effortlessly with everyday knitwear or smart outfits for work and evenings out.",
+      "sizes": [
+        "S",
+        "M",
+        "L",
+        "XL"
+      ],
+      "media": [
+        {
+          "id": "m-m-01-a",
+          "url": "/src/assets/images/lookbook_man_tailoring_1796962218339.jpg",
+          "type": "image",
+          "source": "preset",
+          "name": "Charcoal Coat"
+        }
+      ],
+      "featured": true,
+      "inStock": true,
+      "enabled": true,
+      "createdAt": "2026-12-10T10:15:00.000Z"
+    },
+    {
+      "id": "kbi-w-02",
+      "title": "Black Padded Winter Coat",
+      "category": "Women",
+      "subcategory": "Winterwear",
+      "price": 119.99,
+      "originalPrice": 175,
+      "tag": "New Arrivals",
+      "description": "Warm padded coat with a high protective collar, water-resistant finish and cosy fleece-lined pockets for cold everyday wear.",
+      "sizes": [
+        "XS",
+        "S",
+        "M",
+        "L"
+      ],
+      "media": [
+        {
+          "id": "m-w-02-a",
+          "url": "/src/assets/images/hero_winter_outerwear_1796962219019.jpg",
+          "type": "image",
+          "source": "preset",
+          "name": "Black Puffer Coat"
+        }
+      ],
+      "featured": false,
+      "inStock": true,
+      "enabled": true,
+      "createdAt": "2026-12-09T14:15:00.000Z"
+    },
+    {
+      "id": "kbi-g-01",
+      "title": "Navy Velvet Jacket & Skirt Set",
+      "category": "Girls",
+      "subcategory": "Occasionwear",
+      "price": 54.99,
+      "originalPrice": 78,
+      "tag": "Best Seller",
+      "description": "Soft navy velvet jacket with brass buttons paired with a comfortable pleated skirt — ideal for family outings and special occasions.",
+      "sizes": [
+        "6Y",
+        "8Y",
+        "10Y",
+        "12Y"
+      ],
+      "media": [
+        {
+          "id": "m-g-01-a",
+          "url": "/src/assets/images/lookbook_girl_velvet_1796962218634.jpg",
+          "type": "image",
+          "source": "preset",
+          "name": "Navy Velvet Set"
+        }
+      ],
+      "featured": true,
+      "inStock": true,
+      "enabled": true,
+      "createdAt": "2026-12-08T12:15:00.000Z"
+    },
+    {
+      "id": "kbi-b-01",
+      "title": "Forest Green Cable-Knit Cardigan",
+      "category": "Boys",
+      "subcategory": "Knitwear",
+      "price": 46.99,
+      "originalPrice": 68,
+      "tag": "Sale",
+      "description": "Soft knitted cable cardigan in forest green, made from comfortable cotton and wool yarn for everyday play and family occasions.",
+      "sizes": [
+        "6Y",
+        "8Y",
+        "10Y",
+        "12Y"
+      ],
+      "media": [
+        {
+          "id": "m-b-01-a",
+          "url": "/src/assets/images/lookbook_boy_knitwear_1796962220084.jpg",
+          "type": "image",
+          "source": "preset",
+          "name": "Cable Cardigan"
+        }
+      ],
+      "featured": true,
+      "inStock": true,
+      "enabled": true,
+      "createdAt": "2026-12-07T11:15:00.000Z"
+    },
+    {
+      "id": "kbi-m-02",
+      "title": "Roll-Neck Knit Jumper & Trousers Set",
+      "category": "Men",
+      "subcategory": "Knitwear",
+      "price": 89.99,
+      "originalPrice": 130,
+      "tag": "New Arrivals",
+      "description": "Soft fine-knit roll-neck jumper paired with relaxed charcoal trousers for an easy everyday smart-casual outfit.",
+      "sizes": [
+        "S",
+        "M",
+        "L",
+        "XL"
+      ],
+      "media": [
+        {
+          "id": "m-m-02-a",
+          "url": "/src/assets/images/hero_evening_editorial_1796962219984.jpg",
+          "type": "image",
+          "source": "preset",
+          "name": "Smart Knitwear Set"
+        }
+      ],
+      "featured": false,
+      "inStock": true,
+      "enabled": true,
+      "createdAt": "2026-12-06T15:15:00.000Z"
+    },
+    {
+      "id": "kbi-w-03",
+      "title": "Cream Ribbed Knit Dress & Blazer Set",
+      "category": "Women",
+      "subcategory": "Dresses & Sets",
+      "price": 94.99,
+      "originalPrice": 135,
+      "tag": "New Arrivals",
+      "description": "Soft cream ribbed knit midi dress styled with a tailored beige wool blazer for effortless day-to-evening dressing.",
+      "sizes": [
+        "XS",
+        "S",
+        "M",
+        "L"
+      ],
+      "media": [
+        {
+          "id": "m-w-03-a",
+          "url": "/src/assets/images/women_cream_knit_dress_1797160163153.jpg",
+          "type": "image",
+          "source": "preset",
+          "name": "Cream Knit Dress Look"
+        }
+      ],
+      "featured": false,
+      "inStock": true,
+      "enabled": true,
+      "createdAt": "2026-12-12T10:15:00.000Z"
+    },
+    {
+      "id": "kbi-g-02",
+      "title": "Dusty Rose Quilted Jacket & Floral Dress",
+      "category": "Girls",
+      "subcategory": "Dresses & Jackets",
+      "price": 49.99,
+      "originalPrice": 72,
+      "tag": "New Arrivals",
+      "description": "Lightweight quilted everyday jacket layered over a soft cream floral cotton dress for weekends and family outings.",
+      "sizes": [
+        "6Y",
+        "8Y",
+        "10Y",
+        "12Y"
+      ],
+      "media": [
+        {
+          "id": "m-g-02-a",
+          "url": "/src/assets/images/girls_quilted_weekend_outfit_1797160164329.jpg",
+          "type": "image",
+          "source": "preset",
+          "name": "Girls Quilted Weekend Set"
+        }
+      ],
+      "featured": false,
+      "inStock": true,
+      "enabled": true,
+      "createdAt": "2026-12-12T12:15:00.000Z"
+    },
+    {
+      "id": "kbi-w-04",
+      "title": "Navy Tailored Blazer & Wide-Leg Trousers",
+      "category": "Women",
+      "subcategory": "Tailoring",
+      "price": 112,
+      "originalPrice": 165,
+      "tag": "Sale",
+      "description": "Single-breasted navy blazer paired with fluid cream wide-leg trousers for smart workdays and evening occasions.",
+      "sizes": [
+        "XS",
+        "S",
+        "M",
+        "L"
+      ],
+      "media": [
+        {
+          "id": "m-w-04-a",
+          "url": "/src/assets/images/women_tailored_blazer_set_1797160163175.jpg",
+          "type": "image",
+          "source": "preset",
+          "name": "Navy Blazer & Trousers"
+        }
+      ],
+      "featured": false,
+      "inStock": true,
+      "enabled": true,
+      "createdAt": "2026-12-09T09:15:00.000Z"
+    },
+    {
+      "id": "kbi-m-03",
+      "title": "Olive Cotton Overshirt & Stone Chinos",
+      "category": "Men",
+      "subcategory": "Casualwear",
+      "price": 74.99,
+      "originalPrice": 105,
+      "tag": "Best Seller",
+      "description": "Brushed olive cotton utility overshirt layered over a clean white crew tee with comfortable tapered stone chinos.",
+      "sizes": [
+        "S",
+        "M",
+        "L",
+        "XL"
+      ],
+      "media": [
+        {
+          "id": "m-m-03-a",
+          "url": "/src/assets/images/men_olive_overshirt_chinos_1797160162915.jpg",
+          "type": "image",
+          "source": "preset",
+          "name": "Olive Overshirt Look"
+        }
+      ],
+      "featured": false,
+      "inStock": true,
+      "enabled": true,
+      "createdAt": "2026-12-08T11:15:00.000Z"
+    },
+    {
+      "id": "kbi-b-02",
+      "title": "Denim Jacket, Fleece Hoodie & Joggers Set",
+      "category": "Boys",
+      "subcategory": "Casualwear",
+      "price": 52.99,
+      "originalPrice": 76,
+      "tag": "Sale",
+      "description": "Classic indigo denim jacket paired with an oatmeal fleece hoodie and relaxed charcoal joggers built for everyday adventure.",
+      "sizes": [
+        "6Y",
+        "8Y",
+        "10Y",
+        "12Y"
+      ],
+      "media": [
+        {
+          "id": "m-b-02-a",
+          "url": "/src/assets/images/boys_denim_hoodie_outfit_1797160161893.jpg",
+          "type": "image",
+          "source": "preset",
+          "name": "Boys Denim & Hoodie Set"
+        }
+      ],
+      "featured": false,
+      "inStock": true,
+      "enabled": true,
+      "createdAt": "2026-12-07T10:15:00.000Z"
+    },
+    {
+      "id": "kbi-m-04",
+      "title": "Oatmeal Merino Crewneck & Tailored Trousers",
+      "category": "Men",
+      "subcategory": "Knitwear",
+      "price": 79.99,
+      "originalPrice": 120,
+      "tag": "Sale",
+      "description": "Soft merino knitwear paired with tailored dark wool trousers — clean everyday comfort from desk to weekend.",
+      "sizes": [
+        "S",
+        "M",
+        "L",
+        "XL"
+      ],
+      "media": [
+        {
+          "id": "m-m-04-a",
+          "url": "/src/assets/images/lookbook_man_tailoring_1796962218339.jpg",
+          "type": "image",
+          "source": "preset",
+          "name": "Menswear Tailored Knitwear"
+        }
+      ],
+      "featured": false,
+      "inStock": true,
+      "enabled": true,
+      "createdAt": "2026-12-05T14:15:00.000Z"
+    }
+  ],
+  "slides": [
+    {
+      "id": "slide-find-your-style",
+      "kicker": "KBI OUTLET · FAMILY CLOTHING",
+      "headline": "Find Your Style. Make It Yours.",
+      "subtitle": "Discover clothing for women, men, girls and boys at KBI Outlet. From everyday outfits to styles for special occasions, explore clothing that looks good, feels comfortable and fits your lifestyle.",
+      "mediaUrl": "/src/assets/images/hero_winter_outerwear_1796962219019.jpg",
+      "mediaType": "image",
+      "animationStyle": "editorial-lift",
+      "layoutMode": "full-scrim",
+      "ctaButtons": [
+        {
+          "label": "Shop Now",
+          "category": "All"
+        },
+        {
+          "label": "Explore Collections",
+          "category": "Women"
+        },
+        {
+          "label": "Men",
+          "category": "Men"
+        },
+        {
+          "label": "Girls & Boys",
+          "category": "Girls"
+        }
+      ],
+      "active": true
+    },
+    {
+      "id": "slide-everyday-looks",
+      "kicker": "NEW ARRIVALS · KBI OUTLET",
+      "headline": "Everyday Looks & Special Occasions",
+      "subtitle": "From comfortable everyday favourites to smarter outfits for work, weekends and family celebrations, find clothes that fit your style.",
+      "mediaUrl": "/src/assets/images/hero_evening_editorial_1796962219984.jpg",
+      "mediaType": "image",
+      "animationStyle": "cinematic-zoom",
+      "layoutMode": "obsidian-split",
+      "ctaButtons": [
+        {
+          "label": "Shop Women",
+          "category": "Women"
+        },
+        {
+          "label": "Shop Men",
+          "category": "Men"
+        },
+        {
+          "label": "View Sale",
+          "category": "Offers"
+        }
+      ],
+      "active": true
+    },
+    {
+      "id": "slide-whole-family",
+      "kicker": "WOMEN · MEN · GIRLS · BOYS",
+      "headline": "Clothing for the Whole Family",
+      "subtitle": "Browse the latest arrivals, customer favourites and easy everyday outfits for yourself and your family all in one place.",
+      "mediaUrl": "/src/assets/images/lookbook_woman_coat_1796962219317.jpg",
+      "mediaType": "image",
+      "animationStyle": "split-reveal",
+      "layoutMode": "obsidian-split",
+      "ctaButtons": [
+        {
+          "label": "Shop All",
+          "category": "All"
+        },
+        {
+          "label": "Girls",
+          "category": "Girls"
+        },
+        {
+          "label": "Boys",
+          "category": "Boys"
+        }
+      ],
+      "active": true
+    }
+  ],
+  "customSamples": [
+    {
+      "id": "cs-01",
+      "title": "Long Belted Camel Coat (Custom Sizing)",
+      "department": "Women",
+      "fabricNote": "Soft wool-blend fabric · Available in custom sleeve and coat lengths",
+      "turnaround": "7–10 Days",
+      "startingPrice": 145,
+      "media": [
+        {
+          "id": "cs-m-01",
+          "url": "/src/assets/images/lookbook_woman_coat_1796962219317.jpg",
+          "type": "image",
+          "source": "preset",
+          "name": "Camel Coat Sample"
+        }
+      ],
+      "active": true,
+      "createdAt": "2026-12-09T11:15:00.000Z"
+    },
+    {
+      "id": "cs-02",
+      "title": "Smart Wool Blend Coat (Custom Quantities)",
+      "department": "Men",
+      "fabricNote": "Warm charcoal wool-blend outer with comfortable satin lining",
+      "turnaround": "10–14 Days",
+      "startingPrice": 165,
+      "media": [
+        {
+          "id": "cs-m-02",
+          "url": "/src/assets/images/lookbook_man_tailoring_1796962218339.jpg",
+          "type": "image",
+          "source": "preset",
+          "name": "Wool Coat Sample"
+        }
+      ],
+      "active": true,
+      "createdAt": "2026-12-10T14:15:00.000Z"
+    },
+    {
+      "id": "cs-03",
+      "title": "Navy Party Jacket & Skirt Set",
+      "department": "Girls",
+      "fabricNote": "Soft cotton velvet · Matching family colours available on request",
+      "turnaround": "5–8 Days",
+      "startingPrice": 65,
+      "media": [
+        {
+          "id": "cs-m-03",
+          "url": "/src/assets/images/lookbook_girl_velvet_1796962218634.jpg",
+          "type": "image",
+          "source": "preset",
+          "name": "Navy Velvet Set Sample"
+        }
+      ],
+      "active": true,
+      "createdAt": "2026-12-11T16:15:00.000Z"
+    }
+  ],
+  "settings": {
+    "announcementText": "Find More of What You Love at KBI Outlet · Free UK Delivery Over £120 · Code: KBI30",
+    "promoBannerEnabled": true,
+    "promoCode": "KBI30",
+    "promoDiscountPercent": 30,
+    "customOrdersEnabled": true,
+    "preDispatchCancellationEnabled": true,
+    "currency": "GBP",
+    "brandTagline": "Clothing for the whole family. Discover everyday styles, new arrivals and clothing for women, men, girls and boys.",
+    "branding": {
+      "logoEnabled": true,
+      "logoVariant": "monochrome-auto",
+      "showLogoInHeader": true,
+      "showLogoInFooter": true,
+      "nameStyleEnabled": true,
+      "nameStyleVariant": "kbi-inline",
+      "showNameInHeader": true,
+      "showNameInFooter": true
+    },
+    "socialLinks": {
+      "instagram": "https://www.instagram.com/kbioutlet",
+      "tiktok": "https://www.tiktok.com/@kbioutlet",
+      "facebook": "https://www.facebook.com/kbioutlet",
+      "youtube": "https://www.youtube.com/@kbioutlet",
+      "x": "https://x.com/kbioutlet",
+      "pinterest": "https://www.pinterest.com/kbioutlet",
+      "snapchat": "https://www.snapchat.com/add/kbioutlet",
+      "whatsapp": "https://wa.me/447700900182",
+      "threads": "https://www.threads.net/@kbioutlet",
+      "linkedin": "https://www.linkedin.com/company/kbioutlet",
+      "telegram": "https://t.me/kbioutlet",
+      "reddit": "https://www.reddit.com/r/kbioutlet"
+    },
+    "socialEnabled": {
+      "instagram": true,
+      "tiktok": true,
+      "facebook": true,
+      "youtube": true,
+      "x": true,
+      "pinterest": true,
+      "snapchat": true,
+      "whatsapp": true,
+      "threads": true,
+      "linkedin": true,
+      "telegram": true,
+      "reddit": true
+    },
+    "emailStyle": {
+      "headerBg": "#0A0A0C",
+      "accentColor": "#D4B475",
+      "greetingHeading": "A Note from KBI Outlet",
+      "footerSignature": "KBI Outlet · Clothing for the Whole Family",
+      "ctaLabel": "Shop KBI Outlet"
+    },
+    "alerts": {
+      "alertEmail": "",
+      "onSignIn": true,
+      "onRegister": true,
+      "onSiteVisit": false,
+      "onAddToCart": true,
+      "onPurchase": true,
+      "onCancelledOrder": true,
+      "onReturnRequest": true,
+      "onCustomRequest": true
+    }
+  },
+  "adminAuth": {
+    "email": "rawmarket360@gmail.com",
+    "passcodeHash": "kbi360adminsalt2026:d0c71f3dbe93bc7d623ff18145345efc1ca783fc6727bb5ce66dce0c794f64fa5279fac6398ebf234dabf330c2b7c2bed02badac442b4fc955a1a1d3bb1d9b70"
+  },
+  "users": [
+    {
+      "id": "usr-seed-1",
+      "name": "Elena Vance",
+      "email": "elena.vance@example.com",
+      "phone": "+44 7700 900182",
+      "passwordHash": "",
+      "cartDiscountPercent": 0,
+      "cart": [
+        {
+          "productId": "kbi-w-02",
+          "title": "Black Padded Winter Coat",
+          "category": "Women",
+          "price": 119.99,
+          "size": "M",
+          "quantity": 1,
+          "mediaUrl": "/src/assets/images/hero_winter_outerwear_1796962219019.jpg",
+          "mediaType": "image"
+        }
+      ],
+      "createdAt": "2026-12-08T10:15:00.000Z",
+      "lastSignInAt": "2026-12-12T16:15:00.000Z"
+    },
+    {
+      "id": "usr-seed-2",
+      "name": "Marcus Sterling",
+      "email": "marcus.s@example.com",
+      "phone": "+44 7700 900311",
+      "passwordHash": "",
+      "cartDiscountPercent": 10,
+      "cartDiscountNote": "Returning customer basket discount",
+      "cart": [
+        {
+          "productId": "kbi-m-01",
+          "title": "Charcoal Smart Wool Coat",
+          "category": "Men",
+          "price": 159.99,
+          "size": "L",
+          "quantity": 1,
+          "mediaUrl": "/src/assets/images/lookbook_man_tailoring_1796962218339.jpg",
+          "mediaType": "image"
+        }
+      ],
+      "createdAt": "2026-12-10T14:15:00.000Z",
+      "lastSignInAt": "2026-12-13T09:15:00.000Z"
+    }
+  ],
+  "orders": [
+    {
+      "id": "ord-seed-1",
+      "orderNumber": "KBI-1042",
+      "userId": "usr-seed-1",
+      "customerName": "Elena Vance",
+      "customerEmail": "elena.vance@example.com",
+      "customerPhone": "+44 7700 900182",
+      "shippingAddress": "14 Oakwood Road, London N14 4QA",
+      "items": [
+        {
+          "productId": "kbi-w-01",
+          "title": "Belted Stone Trench Coat",
+          "size": "S",
+          "quantity": 1,
+          "price": 139.99
+        }
+      ],
+      "subtotal": 139.99,
+      "discount": 0,
+      "shipping": 0,
+      "total": 139.99,
+      "status": "Preparing Shipment",
+      "createdAt": "2026-12-11T18:15:00.000Z"
+    },
+    {
+      "id": "ord-seed-2",
+      "orderNumber": "KBI-1041",
+      "userId": "usr-seed-2",
+      "customerName": "Marcus Sterling",
+      "customerEmail": "marcus.s@example.com",
+      "customerPhone": "+44 7700 900311",
+      "shippingAddress": "88 Victoria Avenue, Manchester M20 2GY",
+      "items": [
+        {
+          "productId": "kbi-m-02",
+          "title": "Roll-Neck Knit Jumper & Trousers Set",
+          "size": "L",
+          "quantity": 1,
+          "price": 89.99
+        }
+      ],
+      "subtotal": 89.99,
+      "discount": 0,
+      "shipping": 8.5,
+      "total": 98.49,
+      "status": "Confirmed",
+      "createdAt": "2026-12-09T15:15:00.000Z"
+    },
+    {
+      "id": "ord-seed-3",
+      "orderNumber": "KBI-1040",
+      "customerName": "Clara Moreau",
+      "customerEmail": "clara.m@example.com",
+      "customerPhone": "+44 7700 900902",
+      "shippingAddress": "7 Parkside Close, Birmingham B15 3TE",
+      "items": [
+        {
+          "productId": "kbi-g-01",
+          "title": "Navy Velvet Jacket & Skirt Set",
+          "size": "8Y",
+          "quantity": 2,
+          "price": 54.99
+        }
+      ],
+      "subtotal": 109.98,
+      "discount": 0,
+      "shipping": 8.5,
+      "total": 118.48,
+      "status": "Cancelled",
+      "createdAt": "2026-12-10T11:15:00.000Z"
+    }
+  ],
+  "returns": [
+    {
+      "id": "ret-seed-1",
+      "returnNumber": "RET-204",
+      "orderNumber": "KBI-1041",
+      "customerName": "Marcus Sterling",
+      "customerEmail": "marcus.s@example.com",
+      "reason": "Size exchange requested",
+      "details": "Would like to swap from size L to XL for a more relaxed fit.",
+      "status": "Requested",
+      "createdAt": "2026-12-12T13:15:00.000Z"
+    }
+  ],
+  "customRequests": [
+    {
+      "id": "req-seed-1",
+      "requestNumber": "REQ-308",
+      "userId": "usr-seed-1",
+      "customerName": "Elena Vance",
+      "customerEmail": "elena.vance@example.com",
+      "department": "Women",
+      "itemTitle": "Long Belted Wool Coat in Warm Stone",
+      "preferredSize": "S",
+      "targetBudget": 160,
+      "notes": "Checking if this coat can be ordered in size S or in a slightly longer length.",
+      "sampleMedia": [
+        {
+          "id": "req-m-1",
+          "url": "/src/assets/images/lookbook_woman_coat_1796962219317.jpg",
+          "type": "image",
+          "source": "preset",
+          "name": "Reference photo"
+        }
+      ],
+      "status": "Sourcing",
+      "adminResponse": "Checking stock availability — we will send you an update within 24 hours.",
+      "createdAt": "2026-12-12T17:15:00.000Z"
+    }
+  ],
+  "contactInquiries": [
+    {
+      "id": "inq-seed-1",
+      "inquiryNumber": "INQ-401",
+      "topic": "Order Support",
+      "orderNumber": "KBI-1042",
+      "customerName": "Elena Vance",
+      "customerEmail": "elena.vance@example.com",
+      "message": "Hi, could you let me know the estimated delivery date for my Belted Stone Trench Coat?",
+      "status": "Open",
+      "createdAt": "2026-12-12T10:15:00.000Z"
+    }
+  ],
+  "events": [
+    {
+      "id": "ev-1797170168845-nm6y",
+      "type": "visit",
+      "actorName": "Storefront Visitor",
+      "summary": "Website visit by Storefront Visitor",
+      "createdAt": "2026-12-13T13:56:08.845Z"
+    },
+    {
+      "id": "ev-1797170163576-zkxc",
+      "type": "visit",
+      "actorName": "Storefront Visitor",
+      "summary": "Website visit by Storefront Visitor",
+      "createdAt": "2026-12-13T13:56:03.576Z"
+    },
+    {
+      "id": "ev-1797170077615-q15s",
+      "type": "visit",
+      "actorName": "Storefront Visitor",
+      "summary": "Website visit by Storefront Visitor",
+      "createdAt": "2026-12-13T13:54:37.615Z"
+    },
+    {
+      "id": "ev-1797170058291-j9cs",
+      "type": "visit",
+      "actorName": "Storefront Visitor",
+      "summary": "Website visit by Storefront Visitor",
+      "createdAt": "2026-12-13T13:54:18.291Z"
+    },
+    {
+      "id": "ev-1797169683949-i1lz",
+      "type": "visit",
+      "actorName": "Storefront Visitor",
+      "summary": "Website visit by Storefront Visitor",
+      "createdAt": "2026-12-13T13:48:03.949Z"
+    },
+    {
+      "id": "ev-1797169467657-yxoc",
+      "type": "visit",
+      "actorName": "Storefront Visitor",
+      "summary": "Website visit by Storefront Visitor",
+      "createdAt": "2026-12-13T13:44:27.657Z"
+    },
+    {
+      "id": "ev-1797168863535-dg4q",
+      "type": "visit",
+      "actorName": "Storefront Visitor",
+      "summary": "Website visit by Storefront Visitor",
+      "createdAt": "2026-12-13T13:34:23.535Z"
+    },
+    {
+      "id": "ev-1",
+      "type": "visit",
+      "actorName": "Guest Visitor",
+      "summary": "Visited KBI Outlet store",
+      "createdAt": "2026-12-08T09:15:00.000Z"
+    },
+    {
+      "id": "ev-2",
+      "type": "register",
+      "actorName": "Elena Vance",
+      "actorEmail": "elena.vance@example.com",
+      "summary": "New customer registered",
+      "createdAt": "2026-12-08T10:15:00.000Z"
+    },
+    {
+      "id": "ev-3",
+      "type": "visit",
+      "actorName": "Guest Visitor",
+      "summary": "Visited KBI Outlet store",
+      "createdAt": "2026-12-09T11:15:00.000Z"
+    },
+    {
+      "id": "ev-4",
+      "type": "purchase",
+      "actorName": "Marcus Sterling",
+      "actorEmail": "marcus.s@example.com",
+      "summary": "Order #KBI-1041 placed",
+      "amount": 98.49,
+      "createdAt": "2026-12-09T15:15:00.000Z"
+    },
+    {
+      "id": "ev-5",
+      "type": "order_cancelled",
+      "actorName": "Clara Moreau",
+      "actorEmail": "clara.m@example.com",
+      "summary": "Order #KBI-1040 cancelled",
+      "amount": 118.48,
+      "createdAt": "2026-12-10T11:15:00.000Z"
+    },
+    {
+      "id": "ev-6",
+      "type": "purchase",
+      "actorName": "Elena Vance",
+      "actorEmail": "elena.vance@example.com",
+      "summary": "Order #KBI-1042 placed",
+      "amount": 139.99,
+      "createdAt": "2026-12-11T18:15:00.000Z"
+    },
+    {
+      "id": "ev-7",
+      "type": "return_request",
+      "actorName": "Marcus Sterling",
+      "actorEmail": "marcus.s@example.com",
+      "summary": "Return #RET-204 requested for KBI-1041",
+      "createdAt": "2026-12-12T13:15:00.000Z"
+    },
+    {
+      "id": "ev-8",
+      "type": "custom_request",
+      "actorName": "Elena Vance",
+      "actorEmail": "elena.vance@example.com",
+      "summary": "Custom request #REQ-308",
+      "createdAt": "2026-12-12T17:15:00.000Z"
+    },
+    {
+      "id": "ev-9",
+      "type": "add_to_cart",
+      "actorName": "Marcus Sterling",
+      "actorEmail": "marcus.s@example.com",
+      "summary": "Added Charcoal Smart Wool Coat to basket",
+      "createdAt": "2026-12-13T09:15:00.000Z"
+    }
+  ],
+  "emailLogs": [
+    {
+      "id": "em-seed-1",
+      "template": "order_confirmation",
+      "to": "elena.vance@example.com",
+      "subject": "KBI Outlet · Order #KBI-1042 Confirmed",
+      "heading": "Thank you for shopping with KBI Outlet, Elena Vance",
+      "bodyText": "Your order (#KBI-1042) has been received and is being prepared by the KBI Outlet team.",
+      "items": [
+        {
+          "label": "Belted Stone Trench Coat",
+          "meta": "Size S · Qty 1",
+          "price": "£139.99"
+        }
+      ],
+      "ctaText": "View Order Status",
+      "deliveryStatus": "Branded Preview Logged",
+      "createdAt": "2026-12-11T18:15:00.000Z"
+    },
+    {
+      "id": "em-seed-2",
+      "template": "cart_reminder",
+      "to": "marcus.s@example.com",
+      "subject": "KBI Outlet · Items Waiting in Your Basket",
+      "heading": "Your KBI Outlet Basket Reminder",
+      "bodyText": "You left items in your shopping basket. Your 10% customer discount applies automatically when signed in.",
+      "items": [
+        {
+          "label": "Charcoal Smart Wool Coat",
+          "meta": "Size L · Qty 1",
+          "price": "£159.99"
+        }
+      ],
+      "ctaText": "View Basket",
+      "deliveryStatus": "Branded Preview Logged",
+      "createdAt": "2026-12-13T10:15:00.000Z"
+    }
+  ]
+}

@@ -31,7 +31,6 @@ interface ProductDetailPageProps {
   onToggleWishlist: (productId: string) => void;
   onAddToBag: (product: Product, size: string, quantity: number) => void;
   onQuickAdd?: (product: Product) => void;
-  onQuickView?: (product: Product) => void;
 }
 
 export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
@@ -45,7 +44,6 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
   onToggleWishlist,
   onAddToBag,
   onQuickAdd,
-  onQuickView,
 }) => {
   const [activeMediaIdx, setActiveMediaIdx] = useState(0);
   const [selectedSize, setSelectedSize] = useState('');
@@ -450,7 +448,6 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
               onQuickAdd ? onQuickAdd(rel) : onAddToBag(rel, rel.sizes[0] ?? 'One Size', 1)
             }
             onOpenProduct={(rel) => onNavigate(`/product/${encodeURIComponent(rel.id)}`)}
-            onQuickView={onQuickView}
           />
         </div>
       )}

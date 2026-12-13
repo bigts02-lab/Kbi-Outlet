@@ -6,6 +6,7 @@ import { BagPage } from './components/BagPage';
 import { BasketDrawer } from './components/BasketDrawer';
 import { CatalogSection } from './components/CatalogSection';
 import { GirlsAndBoysShowcase, WomenAndMenShowcase } from './components/CategoryHouses';
+import { CookieConsentBanner } from './components/CookieConsentBanner';
 import { CustomRequestPage } from './components/CustomRequestPage';
 import { FavouritesPage } from './components/FavouritesPage';
 import { HeroSlider } from './components/HeroSlider';
@@ -15,7 +16,6 @@ import { InfoPages, type InfoPageKind } from './components/InfoPages';
 import { KBI_EASE } from './components/MotionPrimitives';
 import { OwnerLoginModal } from './components/OwnerLoginModal';
 import { ProductDetailPage } from './components/ProductDetailPage';
-import { ProductQuickViewModal } from './components/ProductQuickViewModal';
 import { ReturnsPage } from './components/ReturnsPage';
 import { StoreFooter } from './components/StoreFooter';
 import { StoreHeader } from './components/StoreHeader';
@@ -26,6 +26,7 @@ import type {
   CategoryFilter,
   ContactInquiry,
   ContactTopic,
+  CookieConsentPreferences,
   CustomProductSample,
   CustomPurchaseRequest,
   EmailLogEntry,
@@ -241,7 +242,6 @@ export default function App() {
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<SortOption>('featured');
   const [bagDrawerOpen, setBagDrawerOpen] = useState(false);
-  const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
 
   const [bagItems, setBagItems] = useState<CartItem[]>(() => {
     if (typeof window === 'undefined') return [];
@@ -262,6 +262,16 @@ export default function App() {
       return [];
     }
   });
+
+  const [cookieConsentLoaded, setCookieConsentLoaded] = useState(false);
+  const [cookieConsent, setCookieConsent] = useState<CookieConsentPreferences>({
+    decided: false,
+    essential: true,
+    preferences: false,
+    analytics: false,
+  });
+  const [activeCookies, setActiveCookies] = useState<string[]>([]);
+  const [cookieManagerOpen, setCookieManagerOpen] = useState(false);
 
   const visitLoggedRef = useRef(false);
 
@@ -389,18 +399,49 @@ export default function App() {
     }
   }, [userToken]);
 
-  // Initial load + single site visit event
+  const recordVisitIfPermitted = useCallback((analyticsAllowed: boolean) => {
+    if (!analyticsAllowed || visitLoggedRef.current) return;
+    visitLoggedRef.current = true;
+    void fetch('/api/events/visit', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ actorName: 'Storefront Visitor' }),
+    }).catch(() => undefined);
+  }, []);
+
+  // Initial load + HTTP cookie consent status + consent-gated visit event
   useEffect(() => {
+    let active = true;
     void refreshPublicStore();
-    if (!visitLoggedRef.current) {
-      visitLoggedRef.current = true;
-      void fetch('/api/events/visit', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ actorName: 'Storefront Visitor' }),
-      }).catch(() => undefined);
-    }
-  }, [refreshPublicStore]);
+    void fetch('/api/cookies/consent', { credentials: 'include' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then(
+        (
+          data: {
+            decided?: boolean;
+            consent?: CookieConsentPreferences;
+            activeCookies?: string[];
+          } | null,
+        ) => {
+          if (!active) return;
+          if (data?.consent) {
+            setCookieConsent(data.consent);
+            setActiveCookies(Array.isArray(data.activeCookies) ? data.activeCookies : []);
+            if (data.consent.analytics) {
+              recordVisitIfPermitted(true);
+            }
+          }
+        },
+      )
+      .catch(() => undefined)
+      .finally(() => {
+        if (active) setCookieConsentLoaded(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, [refreshPublicStore, recordVisitIfPermitted]);
 
   // Refresh account when visiting /account or /bag while signed in
   useEffect(() => {
@@ -546,7 +587,53 @@ export default function App() {
     });
   };
 
-  const handleSendCartReminder = async (email: string): Promise<EmailLogEntry> => {
+  const handleSaveCookieConsent = async (payload: {
+    action: 'accept_all' | 'decline_optional' | 'custom';
+    preferences?: boolean;
+    analytics?: boolean;
+  }) => {
+    const res = await fetch('/api/cookies/consent', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = (await res.json().catch(() => ({}))) as {
+      consent?: CookieConsentPreferences;
+      activeCookies?: string[];
+    };
+    if (res.ok && data.consent) {
+      setCookieConsent(data.consent);
+      setActiveCookies(Array.isArray(data.activeCookies) ? data.activeCookies : []);
+      if (data.consent.analytics) {
+        recordVisitIfPermitted(true);
+      }
+    }
+  };
+
+  const handleSubscribeNewsletter = async (payload: {
+    email: string;
+    accepted: boolean;
+    humanToken?: string;
+  }) => {
+    const res = await fetch('/api/newsletter/subscribe', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = (await res.json().catch(() => ({}))) as { error?: string };
+    if (!res.ok) {
+      throw new Error(data.error || 'Could not complete newsletter sign-up.');
+    }
+    if (adminToken) {
+      void refreshAdminOverview();
+    }
+  };
+
+  const handleSendCartReminder = async (
+    email: string,
+    humanToken?: string,
+  ): Promise<EmailLogEntry> => {
     const headers: Record<string, string> = { 'Content-Type': 'application/json' };
     if (userToken) {
       headers.Authorization = `Bearer ${userToken}`;
@@ -554,7 +641,7 @@ export default function App() {
     const res = await fetch('/api/cart/reminder', {
       method: 'POST',
       headers,
-      body: JSON.stringify({ email, items: bagItems }),
+      body: JSON.stringify({ email, items: bagItems, humanToken }),
     });
     const data = (await res.json().catch(() => ({}))) as { emailLog?: EmailLogEntry; error?: string };
     if (!res.ok || !data.emailLog) {
@@ -572,6 +659,7 @@ export default function App() {
     discount: number;
     shipping: number;
     total: number;
+    humanToken?: string;
   }): Promise<Order> => {
     const headers: Record<string, string> = { 'Content-Type': 'application/json' };
     if (userToken) {
@@ -603,11 +691,12 @@ export default function App() {
   };
 
   // Customer & Universal Admin Auth Actions
-  const handleCustomerLogin = async (email: string, password: string) => {
+  const handleCustomerLogin = async (email: string, password: string, humanToken?: string) => {
     const res = await fetch('/api/auth/login', {
       method: 'POST',
+      credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password }),
+      body: JSON.stringify({ email, password, humanToken }),
     });
     const data = (await res.json().catch(() => ({}))) as {
       role?: 'admin' | 'user';
@@ -649,9 +738,11 @@ export default function App() {
     email: string;
     phone?: string;
     password: string;
+    humanToken?: string;
   }) => {
     const res = await fetch('/api/auth/register', {
       method: 'POST',
+      credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ ...payload, cart: bagItems }),
     });
@@ -673,6 +764,7 @@ export default function App() {
     setCurrentUser(null);
     setUserOrders([]);
     setUserCustomRequests([]);
+    void fetch('/api/auth/logout', { method: 'POST', credentials: 'include' }).catch(() => undefined);
   };
 
   const handleCancelOrder = async (orderIdOrNumber: string, emailOverride?: string) => {
@@ -703,6 +795,7 @@ export default function App() {
     customerEmail: string;
     reason: string;
     details: string;
+    humanToken?: string;
   }): Promise<ReturnRequest> => {
     const res = await fetch('/api/returns', {
       method: 'POST',
@@ -729,6 +822,7 @@ export default function App() {
     notes: string;
     referenceUrl?: string;
     sampleMedia?: MediaItem[];
+    humanToken?: string;
   }): Promise<CustomPurchaseRequest> => {
     const headers: Record<string, string> = { 'Content-Type': 'application/json' };
     if (userToken) {
@@ -764,6 +858,7 @@ export default function App() {
     productsOfInterest?: string;
     estimatedQuantity?: string;
     message: string;
+    humanToken?: string;
   }): Promise<ContactInquiry> => {
     const res = await fetch('/api/contact-inquiries', {
       method: 'POST',
@@ -1039,7 +1134,7 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div id="top" className="min-h-screen overflow-x-hidden bg-white text-[#111113]">
+      <div id="top" className="min-h-screen overflow-x-clip bg-white text-[#111113]">
         <StoreHeader
           announcementText={publicStore.settings.announcementText}
           promoBannerEnabled={publicStore.settings.promoBannerEnabled}
@@ -1063,8 +1158,8 @@ export default function App() {
           <AnimatePresence mode="wait">
             <motion.div
               key={routePageKey}
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
+              initial={isAdminRoute ? { opacity: 0 } : { opacity: 0, y: 6 }}
+              animate={isAdminRoute ? { opacity: 1 } : { opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.2, ease: KBI_EASE }}
             >
@@ -1133,7 +1228,6 @@ export default function App() {
                     setBagDrawerOpen(true);
                   }}
                   onQuickAdd={handleQuickAdd}
-                  onQuickView={(prod) => setQuickViewProduct(prod)}
                 />
               ) : routeLocation.pathname === '/bag' ? (
                 <BagPage
@@ -1143,6 +1237,7 @@ export default function App() {
                   promoBannerEnabled={publicStore.settings.promoBannerEnabled}
                   promoDiscountPercent={publicStore.settings.promoDiscountPercent}
                   customOrdersEnabled={publicStore.settings.customOrdersEnabled}
+                  botProtectionEnabled={publicStore.settings.botProtectionEnabled}
                   emailStyle={publicStore.settings.emailStyle}
                   currentUser={currentUser}
                   onNavigate={navigate}
@@ -1167,6 +1262,7 @@ export default function App() {
                   currency={publicStore.settings.currency}
                   preDispatchCancellationEnabled={publicStore.settings.preDispatchCancellationEnabled}
                   customOrdersEnabled={publicStore.settings.customOrdersEnabled}
+                  botProtectionEnabled={publicStore.settings.botProtectionEnabled}
                   onNavigate={navigate}
                   onLogin={handleCustomerLogin}
                   onRegister={handleCustomerRegister}
@@ -1178,6 +1274,7 @@ export default function App() {
                 <ReturnsPage
                   currentUser={currentUser}
                   preDispatchCancellationEnabled={publicStore.settings.preDispatchCancellationEnabled}
+                  botProtectionEnabled={publicStore.settings.botProtectionEnabled}
                   initialOrderNumber={searchParams.get('order') ?? ''}
                   initialEmail={searchParams.get('email') ?? ''}
                   onNavigate={navigate}
@@ -1190,6 +1287,7 @@ export default function App() {
                   currentUser={currentUser}
                   currency={publicStore.settings.currency}
                   customOrdersEnabled={publicStore.settings.customOrdersEnabled}
+                  botProtectionEnabled={publicStore.settings.botProtectionEnabled}
                   customSamples={publicStore.customSamples}
                   initialItemTitle={searchParams.get('item') ?? ''}
                   initialDepartment={(searchParams.get('dept') as ProductCategory) || 'Women'}
@@ -1201,6 +1299,9 @@ export default function App() {
                   page={routeLocation.pathname.slice(1) as InfoPageKind}
                   currentUser={currentUser}
                   preDispatchCancellationEnabled={publicStore.settings.preDispatchCancellationEnabled}
+                  botProtectionEnabled={publicStore.settings.botProtectionEnabled}
+                  cookieConsent={cookieConsent}
+                  onOpenCookiePreferences={() => setCookieManagerOpen(true)}
                   initialTopic={(searchParams.get('topic') as ContactTopic) || 'General Enquiries'}
                   initialOrderNumber={searchParams.get('order') ?? ''}
                   onNavigate={navigate}
@@ -1223,7 +1324,6 @@ export default function App() {
                   onToggleWishlist={handleToggleWishlist}
                   onQuickAdd={handleQuickAdd}
                   onOpenProduct={(product) => navigate(`/product/${encodeURIComponent(product.id)}`)}
-                  onQuickView={(product) => setQuickViewProduct(product)}
                   onNavigate={navigate}
                   standalonePage
                 />
@@ -1261,7 +1361,6 @@ export default function App() {
                         onToggleWishlist={handleToggleWishlist}
                         onQuickAdd={handleQuickAdd}
                         onOpenProduct={(product) => navigate(`/product/${encodeURIComponent(product.id)}`)}
-                        onQuickView={(product) => setQuickViewProduct(product)}
                       />
 
                       {/* Band 4: Carefully Selected New Arrivals Slider */}
@@ -1278,7 +1377,6 @@ export default function App() {
                         onToggleWishlist={handleToggleWishlist}
                         onQuickAdd={handleQuickAdd}
                         onOpenProduct={(product) => navigate(`/product/${encodeURIComponent(product.id)}`)}
-                        onQuickView={(product) => setQuickViewProduct(product)}
                       />
 
                       {/* Band 5: Women's & Men's Editorial Showcase */}
@@ -1308,7 +1406,6 @@ export default function App() {
                         onToggleWishlist={handleToggleWishlist}
                         onQuickAdd={handleQuickAdd}
                         onOpenProduct={(product) => navigate(`/product/${encodeURIComponent(product.id)}`)}
-                        onQuickView={(product) => setQuickViewProduct(product)}
                       />
                     </>
                   )}
@@ -1325,12 +1422,15 @@ export default function App() {
             promoCode={publicStore.settings.promoCode}
             promoBannerEnabled={publicStore.settings.promoBannerEnabled}
             customOrdersEnabled={publicStore.settings.customOrdersEnabled}
+            botProtectionEnabled={publicStore.settings.botProtectionEnabled}
             branding={publicStore.settings.branding}
             socialLinks={publicStore.settings.socialLinks}
             socialEnabled={publicStore.settings.socialEnabled}
             isAdminAuthenticated={isAdminAuthenticated}
             onSelectCategory={handleSelectCategoryPage}
             onNavigate={navigate}
+            onOpenCookiePreferences={() => setCookieManagerOpen(true)}
+            onSubscribeNewsletter={handleSubscribeNewsletter}
             onRequestOwnerLogin={() => {
               if (isAdminAuthenticated) {
                 navigate('/admin');
@@ -1352,19 +1452,6 @@ export default function App() {
           onNavigate={navigate}
         />
 
-        <ProductQuickViewModal
-          product={quickViewProduct}
-          currency={publicStore.settings.currency}
-          isSaved={quickViewProduct ? wishlistIds.includes(quickViewProduct.id) : false}
-          onClose={() => setQuickViewProduct(null)}
-          onToggleWishlist={handleToggleWishlist}
-          onAddToBag={(prod, size, qty) => {
-            handleAddToBag(prod, size, qty);
-            setBagDrawerOpen(true);
-          }}
-          onOpenFullPage={(prod) => navigate(`/product/${encodeURIComponent(prod.id)}`)}
-        />
-
         <OwnerLoginModal
           open={ownerModalOpen}
           branding={publicStore.settings.branding}
@@ -1377,6 +1464,15 @@ export default function App() {
               navigate('/admin');
             }
           }}
+        />
+
+        <CookieConsentBanner
+          enabled={cookieConsentLoaded && publicStore.settings.cookieConsentEnabled}
+          consent={cookieConsent}
+          activeCookies={activeCookies}
+          forceOpen={cookieManagerOpen}
+          onCloseManager={() => setCookieManagerOpen(false)}
+          onSaveConsent={handleSaveCookieConsent}
         />
       </div>
     </MotionConfig>

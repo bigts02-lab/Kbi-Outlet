@@ -38,6 +38,24 @@ import {
   normalizeBrandingSettings,
   validateAdminCredentialUpdate,
 } from './src/utils/storeLogic.ts';
+import {
+  KBI_ANALYTICS_SID_COOKIE,
+  KBI_CONSENT_COOKIE,
+  KBI_ESSENTIAL_CHECK_COOKIE,
+  KBI_ESSENTIAL_SESSION_COOKIE,
+  KBI_PREF_CURRENCY_COOKIE,
+  KBI_PREF_LAST_SEEN_COOKIE,
+  KBI_VISITOR_COOKIE,
+  parseConsentCookieValue,
+  parseCookieHeader,
+  resolveConsentDecision,
+  serializeConsentCookieValue,
+} from './src/utils/cookieUtils.ts';
+import {
+  generateBotArithmeticChallenge,
+  hashChallengeAnswer,
+  verifyChallengeAnswerHash,
+} from './src/utils/botChallenge.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -50,9 +68,80 @@ const UPLOADS_DIR = path.resolve(__dirname, 'uploads');
 const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
 
 interface TokenPayload {
-  role: 'admin' | 'user';
+  role: 'admin' | 'user' | 'human';
   sub: string;
+  jti?: string;
   exp: number;
+}
+
+interface BotChallengeTokenPayload {
+  id: string;
+  answerHash: string;
+  iat: number;
+  exp: number;
+}
+
+const usedBotChallengeIds = new Map<string, number>();
+const usedHumanTokenIds = new Map<string, number>();
+
+function pruneReplayMap(map: Map<string, number>): void {
+  const now = Date.now();
+  if (map.size < 500) return;
+  for (const [k, exp] of map.entries()) {
+    if (exp < now) map.delete(k);
+  }
+}
+
+function signBotChallengeToken(payload: BotChallengeTokenPayload): string {
+  const encoded = Buffer.from(JSON.stringify(payload)).toString('base64url');
+  const sig = crypto.createHmac('sha256', SESSION_SECRET).update(`bot:${encoded}`).digest('base64url');
+  return `${encoded}.${sig}`;
+}
+
+function verifyBotChallengeToken(token: string): BotChallengeTokenPayload | null {
+  const parts = String(token || '').split('.');
+  if (parts.length !== 2) return null;
+  const [encoded, sig] = parts;
+  const expectedSig = crypto.createHmac('sha256', SESSION_SECRET).update(`bot:${encoded}`).digest('base64url');
+  const sigBuf = Buffer.from(sig);
+  const expectedBuf = Buffer.from(expectedSig);
+  if (sigBuf.length !== expectedBuf.length || !crypto.timingSafeEqual(sigBuf, expectedBuf)) {
+    return null;
+  }
+  try {
+    const parsed = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf-8')) as BotChallengeTokenPayload;
+    if (!parsed?.id || !parsed?.answerHash || typeof parsed.exp !== 'number' || parsed.exp < Date.now()) {
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function buildCookieOpts(
+  req: express.Request,
+  maxAgeMs: number,
+  httpOnly = false,
+): express.CookieOptions {
+  const isHttps = req.secure || req.headers['x-forwarded-proto'] === 'https';
+  return {
+    httpOnly,
+    path: '/',
+    maxAge: maxAgeMs,
+    sameSite: isHttps ? 'none' : 'lax',
+    secure: isHttps,
+  };
+}
+
+function clearStoreCookie(req: express.Request, res: express.Response, name: string, httpOnly = false): void {
+  const isHttps = req.secure || req.headers['x-forwarded-proto'] === 'https';
+  res.clearCookie(name, {
+    httpOnly,
+    path: '/',
+    sameSite: isHttps ? 'none' : 'lax',
+    secure: isHttps,
+  });
 }
 
 function signToken(payload: Omit<TokenPayload, 'exp'>, ttlMs = 1000 * 60 * 60 * 24 * 7): string {
@@ -149,6 +238,14 @@ function readStore(): StoreDatabase {
         typeof restSettings.preDispatchCancellationEnabled === 'boolean'
           ? restSettings.preDispatchCancellationEnabled
           : seed.settings.preDispatchCancellationEnabled,
+      cookieConsentEnabled:
+        typeof restSettings.cookieConsentEnabled === 'boolean'
+          ? restSettings.cookieConsentEnabled
+          : seed.settings.cookieConsentEnabled,
+      botProtectionEnabled:
+        typeof restSettings.botProtectionEnabled === 'boolean'
+          ? restSettings.botProtectionEnabled
+          : seed.settings.botProtectionEnabled,
       branding: normalizeBrandingSettings(rawSettings.branding),
       socialLinks: {
         ...seed.settings.socialLinks,
@@ -531,6 +628,154 @@ async function startServer(): Promise<void> {
     res.json({ status: 'ok' });
   });
 
+  // Real HTTP Cookie Consent & Cookie Collection Endpoints
+  app.get('/api/cookies/consent', (req, res) => {
+    const cookies = parseCookieHeader(req.headers.cookie);
+    const parsed = parseConsentCookieValue(cookies[KBI_CONSENT_COOKIE]);
+    res.json({
+      decided: Boolean(parsed),
+      consent: parsed ?? {
+        decided: false,
+        essential: true,
+        preferences: false,
+        analytics: false,
+      },
+      activeCookies: Object.keys(cookies),
+    });
+  });
+
+  app.post('/api/cookies/consent', (req, res) => {
+    const store = readStore();
+    const cookies = parseCookieHeader(req.headers.cookie);
+    const action = req.body?.action as 'accept_all' | 'decline_optional' | 'custom' | undefined;
+    const decision = resolveConsentDecision({
+      action,
+      preferences: Boolean(req.body?.preferences),
+      analytics: Boolean(req.body?.analytics),
+    });
+
+    const sixMonthsMs = 1000 * 60 * 60 * 24 * 180;
+    const serialized = serializeConsentCookieValue(decision);
+
+    // Essential cookies: consent preference + security continuity marker
+    res.cookie(KBI_CONSENT_COOKIE, serialized, buildCookieOpts(req, sixMonthsMs, false));
+    res.cookie(KBI_ESSENTIAL_CHECK_COOKIE, '1', buildCookieOpts(req, sixMonthsMs, true));
+
+    const activeCookies: string[] = [KBI_CONSENT_COOKIE, KBI_ESSENTIAL_CHECK_COOKIE];
+    if (cookies[KBI_ESSENTIAL_SESSION_COOKIE]) {
+      activeCookies.push(KBI_ESSENTIAL_SESSION_COOKIE);
+    }
+
+    if (decision.preferences) {
+      res.cookie(KBI_PREF_CURRENCY_COOKIE, store.settings.currency, buildCookieOpts(req, sixMonthsMs, false));
+      res.cookie(
+        KBI_PREF_LAST_SEEN_COOKIE,
+        new Date().toISOString().slice(0, 10),
+        buildCookieOpts(req, sixMonthsMs, false),
+      );
+      activeCookies.push(KBI_PREF_CURRENCY_COOKIE, KBI_PREF_LAST_SEEN_COOKIE);
+    } else {
+      clearStoreCookie(req, res, KBI_PREF_CURRENCY_COOKIE, false);
+      clearStoreCookie(req, res, KBI_PREF_LAST_SEEN_COOKIE, false);
+    }
+
+    if (decision.analytics) {
+      const visitorId = cookies[KBI_VISITOR_COOKIE] || `kbi_v_${crypto.randomUUID().slice(0, 12)}`;
+      const sessionId = cookies[KBI_ANALYTICS_SID_COOKIE] || `kbi_s_${crypto.randomUUID().slice(0, 10)}`;
+      res.cookie(KBI_VISITOR_COOKIE, visitorId, buildCookieOpts(req, sixMonthsMs, false));
+      res.cookie(KBI_ANALYTICS_SID_COOKIE, sessionId, buildCookieOpts(req, 1000 * 60 * 30, false));
+      activeCookies.push(KBI_VISITOR_COOKIE, KBI_ANALYTICS_SID_COOKIE);
+    } else {
+      clearStoreCookie(req, res, KBI_VISITOR_COOKIE, false);
+      clearStoreCookie(req, res, KBI_ANALYTICS_SID_COOKIE, false);
+    }
+
+    res.json({
+      decided: true,
+      consent: decision,
+      activeCookies,
+    });
+  });
+
+  // Real Server-Signed Human ("Verify you're not a bot") Challenge & Verification
+  app.get('/api/security/challenge', (_req, res) => {
+    pruneReplayMap(usedBotChallengeIds);
+    const challenge = generateBotArithmeticChallenge();
+    const now = Date.now();
+    const challengeToken = signBotChallengeToken({
+      id: challenge.challengeId,
+      answerHash: hashChallengeAnswer(challenge.answer, challenge.challengeId, SESSION_SECRET),
+      iat: now,
+      exp: now + 1000 * 60 * 10,
+    });
+    res.json({
+      challengeToken,
+      svgDataUri: challenge.svgDataUri,
+      promptLabel: 'Solve the security question shown in the image',
+    });
+  });
+
+  app.post('/api/security/verify', (req, res) => {
+    pruneReplayMap(usedBotChallengeIds);
+    const honeypot = String(req.body?.honeypot ?? '').trim();
+    if (honeypot.length > 0) {
+      res.status(400).json({ error: 'Verification failed. Please reload and try again.' });
+      return;
+    }
+
+    const challengeToken = String(req.body?.challengeToken ?? '');
+    const answer = String(req.body?.answer ?? '').trim();
+    const payload = verifyBotChallengeToken(challengeToken);
+    if (!payload) {
+      res.status(400).json({ error: 'Security challenge expired. Please request a new check.' });
+      return;
+    }
+    if (usedBotChallengeIds.has(payload.id)) {
+      res.status(400).json({ error: 'Security challenge already used. Please request a new check.' });
+      return;
+    }
+    if (Date.now() - payload.iat < 200) {
+      res.status(400).json({ error: 'Verification submitted too quickly. Please try again.' });
+      return;
+    }
+    if (!answer || !verifyChallengeAnswerHash(answer, payload.id, payload.answerHash, SESSION_SECRET)) {
+      res.status(400).json({ error: 'Incorrect answer. Please solve the updated challenge.' });
+      return;
+    }
+
+    usedBotChallengeIds.set(payload.id, payload.exp);
+    const jti = crypto.randomUUID();
+    const exp = Date.now() + 1000 * 60 * 10;
+    const humanToken = signToken({ role: 'human', sub: 'verified-human', jti }, 1000 * 60 * 10);
+    res.json({ ok: true, humanToken, expiresAt: exp });
+  });
+
+  const checkHumanVerification = (
+    store: StoreDatabase,
+    req: express.Request,
+    res: express.Response,
+  ): { ok: true; consume: () => void } | { ok: false } => {
+    if (!store.settings.botProtectionEnabled) {
+      return { ok: true, consume: () => undefined };
+    }
+    const rawToken = String(req.body?.humanToken ?? '').trim();
+    const payload = rawToken ? verifyToken(rawToken) : null;
+    if (!payload || payload.role !== 'human' || !payload.jti || usedHumanTokenIds.has(payload.jti)) {
+      res.status(400).json({
+        error: 'Please complete the "Verify you are not a bot" check before submitting.',
+        code: 'BOT_VERIFICATION_REQUIRED',
+      });
+      return { ok: false };
+    }
+    return {
+      ok: true,
+      consume: () => {
+        pruneReplayMap(usedHumanTokenIds);
+        if (payload.jti) usedHumanTokenIds.set(payload.jti, payload.exp);
+      },
+    };
+  };
+
   // Public Storefront Snapshot (only enabled products, active slides, active bespoke samples, public settings)
   app.get('/api/store/public', (_req, res) => {
     const store = readStore();
@@ -602,6 +847,7 @@ async function startServer(): Promise<void> {
     }
 
     const token = signToken({ role: 'admin', sub: 'owner' });
+    res.cookie(KBI_ESSENTIAL_SESSION_COOKIE, token, buildCookieOpts(req, 1000 * 60 * 60 * 24 * 7, true));
     res.json({
       ok: true,
       token,
@@ -612,6 +858,9 @@ async function startServer(): Promise<void> {
   // Customer Registration & Sign-In (Admin credentials also work from Account login)
   app.post('/api/auth/register', async (req, res) => {
     const store = readStore();
+    const botCheck = checkHumanVerification(store, req, res);
+    if (!botCheck.ok) return;
+
     const name = String(req.body?.name ?? '').trim();
     const email = String(req.body?.email ?? '').trim().toLowerCase();
     const phone = String(req.body?.phone ?? '').trim();
@@ -634,6 +883,7 @@ async function startServer(): Promise<void> {
       return;
     }
 
+    botCheck.consume();
     const nowIso = new Date().toISOString();
     const userRecord: StoredUserRecord = {
       id: `usr-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
@@ -665,16 +915,22 @@ async function startServer(): Promise<void> {
 
     writeStore(store);
     const token = signToken({ role: 'user', sub: userRecord.id });
+    res.cookie(KBI_ESSENTIAL_SESSION_COOKIE, token, buildCookieOpts(req, 1000 * 60 * 60 * 24 * 7, true));
     res.status(201).json({ user: sanitizeUser(userRecord), token });
   });
 
   app.post('/api/auth/login', async (req, res) => {
     const store = readStore();
+    const botCheck = checkHumanVerification(store, req, res);
+    if (!botCheck.ok) return;
+
     const email = String(req.body?.email ?? '').trim().toLowerCase();
     const password = String(req.body?.password ?? '');
 
     if (verifyAdminCredentials(store, email, password)) {
+      botCheck.consume();
       const adminToken = signToken({ role: 'admin', sub: 'owner' });
+      res.cookie(KBI_ESSENTIAL_SESSION_COOKIE, adminToken, buildCookieOpts(req, 1000 * 60 * 60 * 24 * 7, true));
       res.json({
         role: 'admin',
         token: adminToken,
@@ -689,6 +945,7 @@ async function startServer(): Promise<void> {
       return;
     }
 
+    botCheck.consume();
     user.lastSignInAt = new Date().toISOString();
 
     await dispatchBrandedEmail(store, {
@@ -709,7 +966,13 @@ async function startServer(): Promise<void> {
 
     writeStore(store);
     const token = signToken({ role: 'user', sub: user.id });
+    res.cookie(KBI_ESSENTIAL_SESSION_COOKIE, token, buildCookieOpts(req, 1000 * 60 * 60 * 24 * 7, true));
     res.json({ role: 'user', user: sanitizeUser(user), token });
+  });
+
+  app.post('/api/auth/logout', (req, res) => {
+    clearStoreCookie(req, res, KBI_ESSENTIAL_SESSION_COOKIE, true);
+    res.json({ ok: true });
   });
 
   app.get('/api/auth/me', requireUser, (req, res) => {
@@ -743,19 +1006,26 @@ async function startServer(): Promise<void> {
     res.json({ cart: user.cart });
   });
 
-  // Activity tracking (website visit & add to cart)
+  // Activity tracking (website visit gated by analytics cookie consent)
   app.post('/api/events/visit', async (req, res) => {
     const store = readStore();
+    const cookies = parseCookieHeader(req.headers.cookie);
+    const consent = parseConsentCookieValue(cookies[KBI_CONSENT_COOKIE]);
+    if (store.settings.cookieConsentEnabled && !consent?.analytics) {
+      res.json({ ok: true, skippedByConsent: true });
+      return;
+    }
+    const visitorId = cookies[KBI_VISITOR_COOKIE];
     const actorName = String(req.body?.actorName ?? 'Guest Visitor').slice(0, 80);
     const actorEmail = req.body?.actorEmail ? String(req.body.actorEmail).slice(0, 120) : undefined;
     await logActivityAndAlert(store, {
       type: 'visit',
-      actorName,
+      actorName: visitorId ? `${actorName} (${visitorId.slice(-6)})` : actorName,
       actorEmail,
       summary: `Website visit by ${actorName}`,
     });
     writeStore(store);
-    res.json({ ok: true });
+    res.json({ ok: true, skippedByConsent: false });
   });
 
   app.post('/api/events/cart-add', async (req, res) => {
@@ -776,9 +1046,46 @@ async function startServer(): Promise<void> {
     res.json({ ok: true });
   });
 
+  // Customer Newsletter Subscription
+  app.post('/api/newsletter/subscribe', async (req, res) => {
+    const store = readStore();
+    const botCheck = checkHumanVerification(store, req, res);
+    if (!botCheck.ok) return;
+
+    const email = String(req.body?.email ?? '').trim().toLowerCase();
+    const accepted = Boolean(req.body?.accepted);
+    if (!email.includes('@')) {
+      res.status(400).json({ error: 'Please enter a valid email address.' });
+      return;
+    }
+    if (!accepted) {
+      res.status(400).json({ error: 'Please accept the KBI Outlet Privacy Policy to subscribe.' });
+      return;
+    }
+
+    botCheck.consume();
+    await dispatchBrandedEmail(store, {
+      template: 'registration_welcome',
+      to: email,
+      subject: 'KBI Outlet · Newsletter Subscription Confirmed',
+      heading: 'Thank You for Signing Up to KBI Outlet',
+      bodyText: `You are now subscribed to updates on new arrivals, seasonal collections and special offers.${
+        store.settings.promoBannerEnabled && store.settings.promoCode
+          ? ` Use code ${store.settings.promoCode} at checkout on eligible items.`
+          : ''
+      }`,
+      ctaText: store.settings.emailStyle.ctaLabel,
+    });
+    writeStore(store);
+    res.status(201).json({ ok: true });
+  });
+
   // Customer Basket Reminder Copy Email
   app.post('/api/cart/reminder', async (req, res) => {
     const store = readStore();
+    const botCheck = checkHumanVerification(store, req, res);
+    if (!botCheck.ok) return;
+
     const email = String(req.body?.email ?? '').trim().toLowerCase();
     const items = Array.isArray(req.body?.items) ? (req.body.items as CartItem[]) : [];
 
@@ -791,6 +1098,7 @@ async function startServer(): Promise<void> {
       return;
     }
 
+    botCheck.consume();
     const log = await dispatchBrandedEmail(store, {
       template: 'cart_reminder',
       to: email,
@@ -812,6 +1120,9 @@ async function startServer(): Promise<void> {
   // Orders, Cancellations, Returns & Custom Purchase Requests
   app.post('/api/orders', async (req, res) => {
     const store = readStore();
+    const botCheck = checkHumanVerification(store, req, res);
+    if (!botCheck.ok) return;
+
     const tokenPayload = extractBearer(req);
     const body = req.body as Omit<Order, 'id' | 'orderNumber' | 'status' | 'createdAt'>;
     if (!body?.customerName || !body?.customerEmail || !body?.shippingAddress || !Array.isArray(body.items) || body.items.length === 0) {
@@ -827,6 +1138,8 @@ async function startServer(): Promise<void> {
         return;
       }
     }
+
+    botCheck.consume();
 
     const orderNum = `KBI-${1043 + store.orders.length}`;
     const created: Order = {
@@ -940,6 +1253,9 @@ async function startServer(): Promise<void> {
 
   app.post('/api/returns', async (req, res) => {
     const store = readStore();
+    const botCheck = checkHumanVerification(store, req, res);
+    if (!botCheck.ok) return;
+
     const orderNumber = String(req.body?.orderNumber ?? '').trim().toUpperCase();
     const customerName = String(req.body?.customerName ?? '').trim();
     const customerEmail = String(req.body?.customerEmail ?? '').trim().toLowerCase();
@@ -950,6 +1266,8 @@ async function startServer(): Promise<void> {
       res.status(400).json({ error: 'Order number, email, and reason are required.' });
       return;
     }
+
+    botCheck.consume();
 
     const created: ReturnRequest = {
       id: `ret-${Date.now()}`,
@@ -1004,6 +1322,8 @@ async function startServer(): Promise<void> {
       res.status(403).json({ error: 'Custom orders are currently paused by KBI Outlet.' });
       return;
     }
+    const botCheck = checkHumanVerification(store, req, res);
+    if (!botCheck.ok) return;
 
     const tokenPayload = extractBearer(req);
     const customerName = String(req.body?.customerName ?? '').trim();
@@ -1037,6 +1357,8 @@ async function startServer(): Promise<void> {
       res.status(400).json({ error: 'Name, email, and requested item description are required.' });
       return;
     }
+
+    botCheck.consume();
 
     const created: CustomPurchaseRequest = {
       id: `req-${Date.now()}`,
@@ -1091,6 +1413,9 @@ async function startServer(): Promise<void> {
   // Public Contact, Wholesale & Order Cancellation Enquiries
   app.post('/api/contact-inquiries', async (req, res) => {
     const store = readStore();
+    const botCheck = checkHumanVerification(store, req, res);
+    if (!botCheck.ok) return;
+
     const topic = (req.body?.topic as ContactTopic) || 'General Enquiries';
     const orderNumber = String(req.body?.orderNumber ?? '').trim().toUpperCase() || undefined;
     const customerName = String(req.body?.customerName ?? '').trim();
@@ -1107,6 +1432,8 @@ async function startServer(): Promise<void> {
       res.status(400).json({ error: 'Name, valid email, and a short message are required.' });
       return;
     }
+
+    botCheck.consume();
 
     const created: ContactInquiry = {
       id: `inq-${Date.now()}`,

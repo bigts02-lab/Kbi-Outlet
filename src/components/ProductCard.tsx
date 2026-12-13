@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
-import { Check, Eye, Heart, Plus, ShoppingBag } from 'lucide-react';
+import { Check, Heart, Plus, ShoppingBag } from 'lucide-react';
 import type { CurrencyCode, Product } from '../types/store';
 import { calculateDiscountPercent, formatPrice } from '../utils/storeLogic';
 import { MediaFrame } from './MediaFrame';
@@ -13,7 +13,6 @@ interface ProductCardProps {
   onOpenProduct: (product: Product) => void;
   onToggleWishlist: (productId: string) => void;
   onQuickAdd: (product: Product) => void;
-  onQuickView?: (product: Product) => void;
 }
 
 export const ProductCard: React.FC<ProductCardProps> = ({
@@ -23,7 +22,6 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   onOpenProduct,
   onToggleWishlist,
   onQuickAdd,
-  onQuickView,
 }) => {
   const [justAdded, setJustAdded] = useState(false);
 
@@ -102,21 +100,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           <Heart className={`h-4 w-4 ${isSaved ? 'fill-[#9E2A2B] text-[#9E2A2B]' : ''}`} />
         </motion.button>
 
-        {/* Bottom Action Row: Quick View + Quick Add */}
-        <div className="absolute right-3 bottom-3 left-3 flex items-center justify-between gap-2">
-          {onQuickView ? (
-            <button
-              type="button"
-              onClick={() => onQuickView(product)}
-              aria-label={`Quick view ${product.title}`}
-              className="inline-flex h-9 items-center gap-1.5 bg-white/95 px-3 text-[11px] font-semibold tracking-wider text-[#111113] uppercase shadow-xs backdrop-blur-sm transition-all duration-200 hover:bg-[#111113] hover:text-white lg:translate-y-1.5 lg:opacity-0 lg:group-hover:translate-y-0 lg:group-hover:opacity-100 lg:focus-visible:translate-y-0 lg:focus-visible:opacity-100"
-            >
-              <Eye className="h-3.5 w-3.5" />
-              <span>Quick View</span>
-            </button>
-          ) : (
-            <span />
-          )}
+        {/* Bottom Action Row: Quick Add */}
+        <div className="absolute right-3 bottom-3 flex items-center justify-end">
 
           <motion.button
             type="button"

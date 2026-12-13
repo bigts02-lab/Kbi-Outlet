@@ -22,6 +22,8 @@ export function createInitialStore(): StoreDatabase {
       promoDiscountPercent: 30,
       customOrdersEnabled: true,
       preDispatchCancellationEnabled: true,
+      cookieConsentEnabled: true,
+      botProtectionEnabled: true,
       currency: 'GBP',
       brandTagline:
         'Clothing for the whole family. Discover everyday styles, new arrivals and clothing for women, men, girls and boys.',

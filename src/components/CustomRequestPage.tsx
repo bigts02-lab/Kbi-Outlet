@@ -19,12 +19,14 @@ import type {
   RegisteredUser,
 } from '../types/store';
 import { detectMediaTypeFromUrl, validateCustomRequestInput } from '../utils/storeLogic';
+import { BotVerification } from './BotVerification';
 import { CustomSamplesShowcase } from './CustomSamplesShowcase';
 
 interface CustomRequestPageProps {
   currentUser: RegisteredUser | null;
   currency: CurrencyCode;
   customOrdersEnabled: boolean;
+  botProtectionEnabled?: boolean;
   customSamples: CustomProductSample[];
   initialItemTitle?: string;
   initialDepartment?: ProductCategory;
@@ -39,6 +41,7 @@ interface CustomRequestPageProps {
     notes: string;
     referenceUrl?: string;
     sampleMedia?: MediaItem[];
+    humanToken?: string;
   }) => Promise<CustomPurchaseRequest>;
 }
 
@@ -69,6 +72,7 @@ export const CustomRequestPage: React.FC<CustomRequestPageProps> = ({
   currentUser,
   currency,
   customOrdersEnabled,
+  botProtectionEnabled = true,
   customSamples,
   initialItemTitle = '',
   initialDepartment = 'Women',
@@ -90,6 +94,8 @@ export const CustomRequestPage: React.FC<CustomRequestPageProps> = ({
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
   const [createdReq, setCreatedReq] = useState<CustomPurchaseRequest | null>(null);
+  const [humanToken, setHumanToken] = useState('');
+  const [botResetSignal, setBotResetSignal] = useState(0);
 
   useEffect(() => {
     if (initialItemTitle) setItemTitle(initialItemTitle);
@@ -158,10 +164,18 @@ export const CustomRequestPage: React.FC<CustomRequestPageProps> = ({
         notes: notes.trim(),
         referenceUrl: referenceUrl.trim() || undefined,
         sampleMedia: sampleMedia.length > 0 ? sampleMedia : undefined,
+        humanToken: humanToken || undefined,
       });
       setCreatedReq(created);
+      setHumanToken('');
+      setBotResetSignal((n) => n + 1);
     } catch (err) {
-      setErrors({ form: err instanceof Error ? err.message : 'Unable to submit request.' });
+      const msg = err instanceof Error ? err.message : 'Unable to submit request.';
+      setErrors({ form: msg });
+      if (msg.toLowerCase().includes('bot') || msg.toLowerCase().includes('verification')) {
+        setHumanToken('');
+        setBotResetSignal((n) => n + 1);
+      }
     } finally {
       setSubmitting(false);
     }
@@ -475,7 +489,15 @@ export const CustomRequestPage: React.FC<CustomRequestPageProps> = ({
                 />
               </div>
 
-              {errors.form && <p className="text-xs font-medium text-[#9E2A2B]">{errors.form}</p>}
+              <BotVerification
+                enabled={botProtectionEnabled}
+                value={humanToken}
+                onVerify={setHumanToken}
+                resetSignal={botResetSignal}
+                idPrefix="custom-req-bot"
+              />
+
+              {errors.form && <p role="alert" className="text-xs font-medium text-[#9E2A2B]">{errors.form}</p>}
 
               <button
                 type="submit"

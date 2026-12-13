@@ -18,6 +18,7 @@ import type {
   RegisteredUser,
 } from '../types/store';
 import { calculateCartTotals, formatPrice } from '../utils/storeLogic';
+import { BotVerification } from './BotVerification';
 import { BrandedEmailPreview } from './BrandedEmailPreview';
 
 interface BagPageProps {
@@ -27,12 +28,13 @@ interface BagPageProps {
   promoBannerEnabled: boolean;
   promoDiscountPercent: number;
   customOrdersEnabled: boolean;
+  botProtectionEnabled?: boolean;
   emailStyle: EmailBrandStyle;
   currentUser: RegisteredUser | null;
   onNavigate: (path: string) => void;
   onUpdateQuantity: (productId: string, size: string, delta: number) => void;
   onRemoveItem: (productId: string, size: string) => void;
-  onSendCartReminder: (email: string) => Promise<EmailLogEntry>;
+  onSendCartReminder: (email: string, humanToken?: string) => Promise<EmailLogEntry>;
   onPlaceOrder: (payload: {
     customerName: string;
     customerEmail: string;
@@ -42,6 +44,7 @@ interface BagPageProps {
     discount: number;
     shipping: number;
     total: number;
+    humanToken?: string;
   }) => Promise<Order>;
 }
 
@@ -52,6 +55,7 @@ export const BagPage: React.FC<BagPageProps> = ({
   promoBannerEnabled,
   promoDiscountPercent,
   customOrdersEnabled,
+  botProtectionEnabled = true,
   emailStyle,
   currentUser,
   onNavigate,
@@ -65,6 +69,8 @@ export const BagPage: React.FC<BagPageProps> = ({
   const [sendingReminder, setSendingReminder] = useState(false);
   const [reminderSentLog, setReminderSentLog] = useState<EmailLogEntry | null>(null);
   const [reminderError, setReminderError] = useState('');
+  const [reminderHumanToken, setReminderHumanToken] = useState('');
+  const [reminderBotReset, setReminderBotReset] = useState(0);
 
   const [customerName, setCustomerName] = useState(currentUser?.name ?? '');
   const [customerEmail, setCustomerEmail] = useState(currentUser?.email ?? '');
@@ -73,6 +79,8 @@ export const BagPage: React.FC<BagPageProps> = ({
   const [placing, setPlacing] = useState(false);
   const [checkoutError, setCheckoutError] = useState('');
   const [confirmedOrder, setConfirmedOrder] = useState<Order | null>(null);
+  const [checkoutHumanToken, setCheckoutHumanToken] = useState('');
+  const [checkoutBotReset, setCheckoutBotReset] = useState(0);
 
   useEffect(() => {
     if (currentUser) {
@@ -102,10 +110,17 @@ export const BagPage: React.FC<BagPageProps> = ({
     }
     setSendingReminder(true);
     try {
-      const log = await onSendCartReminder(reminderEmail.trim());
+      const log = await onSendCartReminder(reminderEmail.trim(), reminderHumanToken || undefined);
       setReminderSentLog(log);
+      setReminderHumanToken('');
+      setReminderBotReset((n) => n + 1);
     } catch (err) {
-      setReminderError(err instanceof Error ? err.message : 'Unable to send basket reminder email.');
+      const msg = err instanceof Error ? err.message : 'Unable to send basket reminder email.';
+      setReminderError(msg);
+      if (msg.toLowerCase().includes('bot') || msg.toLowerCase().includes('verification')) {
+        setReminderHumanToken('');
+        setReminderBotReset((n) => n + 1);
+      }
     } finally {
       setSendingReminder(false);
     }
@@ -129,10 +144,18 @@ export const BagPage: React.FC<BagPageProps> = ({
         discount: totals.discountAmount,
         shipping: totals.shipping,
         total: totals.total,
+        humanToken: checkoutHumanToken || undefined,
       });
       setConfirmedOrder(order);
+      setCheckoutHumanToken('');
+      setCheckoutBotReset((n) => n + 1);
     } catch (err) {
-      setCheckoutError(err instanceof Error ? err.message : 'Unable to place order right now.');
+      const msg = err instanceof Error ? err.message : 'Unable to place order right now.';
+      setCheckoutError(msg);
+      if (msg.toLowerCase().includes('bot') || msg.toLowerCase().includes('verification')) {
+        setCheckoutHumanToken('');
+        setCheckoutBotReset((n) => n + 1);
+      }
     } finally {
       setPlacing(false);
     }
@@ -334,26 +357,36 @@ export const BagPage: React.FC<BagPageProps> = ({
                 Send yourself a clear KBI Outlet summary of the items, sizes and prices in your basket so you can come back to it later.
               </p>
 
-              <form onSubmit={handleSendReminder} className="mt-4 flex flex-col gap-2.5 sm:flex-row">
-                <label htmlFor="bag-reminder-email" className="sr-only">
-                  Email address for basket copy
-                </label>
-                <input
-                  id="bag-reminder-email"
-                  type="email"
-                  value={reminderEmail}
-                  onChange={(e) => setReminderEmail(e.target.value)}
-                  placeholder="you@example.com"
-                  className="min-h-[44px] flex-1 border border-[#D6CFC3] bg-white px-3.5 text-sm text-[#111113] focus:border-[#111113] focus:outline-none"
+              <form onSubmit={handleSendReminder} className="mt-4 flex flex-col gap-3">
+                <div className="flex flex-col gap-2.5 sm:flex-row">
+                  <label htmlFor="bag-reminder-email" className="sr-only">
+                    Email address for basket copy
+                  </label>
+                  <input
+                    id="bag-reminder-email"
+                    type="email"
+                    value={reminderEmail}
+                    onChange={(e) => setReminderEmail(e.target.value)}
+                    placeholder="you@example.com"
+                    className="min-h-[44px] flex-1 border border-[#D6CFC3] bg-white px-3.5 text-sm text-[#111113] focus:border-[#111113] focus:outline-none"
+                  />
+                  <button
+                    type="submit"
+                    disabled={sendingReminder}
+                    className="inline-flex min-h-[44px] items-center justify-center gap-2 border border-[#111113] bg-[#0A0A0C] px-5 text-xs font-semibold tracking-wider text-white uppercase transition-colors hover:bg-[#292524] disabled:opacity-50 whitespace-nowrap shrink-0"
+                  >
+                    <Mail className="h-3.5 w-3.5 text-[#D4B475]" />
+                    <span>{sendingReminder ? 'Sending Copy...' : 'Send Basket Copy Email'}</span>
+                  </button>
+                </div>
+
+                <BotVerification
+                  enabled={botProtectionEnabled}
+                  value={reminderHumanToken}
+                  onVerify={setReminderHumanToken}
+                  resetSignal={reminderBotReset}
+                  idPrefix="bag-reminder-bot"
                 />
-                <button
-                  type="submit"
-                  disabled={sendingReminder}
-                  className="inline-flex min-h-[44px] items-center justify-center gap-2 border border-[#111113] bg-[#0A0A0C] px-5 text-xs font-semibold tracking-wider text-white uppercase transition-colors hover:bg-[#292524] disabled:opacity-50 whitespace-nowrap shrink-0"
-                >
-                  <Mail className="h-3.5 w-3.5 text-[#D4B475]" />
-                  <span>{sendingReminder ? 'Sending Copy...' : 'Send Basket Copy Email'}</span>
-                </button>
               </form>
 
               {reminderError && (
@@ -500,6 +533,14 @@ export const BagPage: React.FC<BagPageProps> = ({
                     className="mt-1 w-full border border-[#D6CFC3] bg-white p-3 text-sm focus:border-[#111113] focus:outline-none"
                   />
                 </div>
+
+                <BotVerification
+                  enabled={botProtectionEnabled}
+                  value={checkoutHumanToken}
+                  onVerify={setCheckoutHumanToken}
+                  resetSignal={checkoutBotReset}
+                  idPrefix="bag-checkout-bot"
+                />
 
                 {checkoutError && (
                   <p role="alert" className="text-xs font-medium text-[#9E2A2B]">

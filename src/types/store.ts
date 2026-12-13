@@ -130,6 +130,14 @@ export interface BrandingSettings {
   showNameInFooter: boolean;
 }
 
+export interface CookieConsentPreferences {
+  decided: boolean;
+  essential: true;
+  preferences: boolean;
+  analytics: boolean;
+  updatedAt?: string;
+}
+
 export interface SiteSettings {
   announcementText: string;
   promoBannerEnabled: boolean;
@@ -137,6 +145,8 @@ export interface SiteSettings {
   promoDiscountPercent: number;
   customOrdersEnabled: boolean;
   preDispatchCancellationEnabled: boolean;
+  cookieConsentEnabled: boolean;
+  botProtectionEnabled: boolean;
   currency: CurrencyCode;
   brandTagline: string;
   branding: BrandingSettings;

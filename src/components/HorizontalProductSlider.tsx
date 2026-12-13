@@ -17,7 +17,6 @@ interface HorizontalProductSliderProps {
   onToggleWishlist: (productId: string) => void;
   onQuickAdd: (product: Product) => void;
   onOpenProduct: (product: Product) => void;
-  onQuickView?: (product: Product) => void;
 }
 
 export const HorizontalProductSlider: React.FC<HorizontalProductSliderProps> = ({
@@ -33,7 +32,6 @@ export const HorizontalProductSlider: React.FC<HorizontalProductSliderProps> = (
   onToggleWishlist,
   onQuickAdd,
   onOpenProduct,
-  onQuickView,
 }) => {
   const trackRef = useRef<HTMLDivElement | null>(null);
   const [canScrollPrev, setCanScrollPrev] = useState(false);
@@ -139,7 +137,6 @@ export const HorizontalProductSlider: React.FC<HorizontalProductSliderProps> = (
                 onOpenProduct={onOpenProduct}
                 onToggleWishlist={onToggleWishlist}
                 onQuickAdd={onQuickAdd}
-                onQuickView={onQuickView}
               />
             </RevealStaggerItem>
           ))}

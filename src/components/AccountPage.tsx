@@ -19,6 +19,7 @@ import type {
   RegisteredUser,
 } from '../types/store';
 import { formatPrice } from '../utils/storeLogic';
+import { BotVerification } from './BotVerification';
 import { PasswordInput } from './PasswordInput';
 
 interface AccountPageProps {
@@ -28,9 +29,16 @@ interface AccountPageProps {
   currency: CurrencyCode;
   preDispatchCancellationEnabled: boolean;
   customOrdersEnabled: boolean;
+  botProtectionEnabled?: boolean;
   onNavigate: (path: string) => void;
-  onLogin: (email: string, password: string) => Promise<void>;
-  onRegister: (payload: { name: string; email: string; phone?: string; password: string }) => Promise<void>;
+  onLogin: (email: string, password: string, humanToken?: string) => Promise<void>;
+  onRegister: (payload: {
+    name: string;
+    email: string;
+    phone?: string;
+    password: string;
+    humanToken?: string;
+  }) => Promise<void>;
   onLogout: () => void;
   onRefreshAccount: () => Promise<void>;
   onCancelOrder: (orderId: string) => Promise<void>;
@@ -43,6 +51,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({
   currency,
   preDispatchCancellationEnabled,
   customOrdersEnabled,
+  botProtectionEnabled = true,
   onNavigate,
   onLogin,
   onRegister,
@@ -53,11 +62,14 @@ export const AccountPage: React.FC<AccountPageProps> = ({
   const [authTab, setAuthTab] = useState<'login' | 'register'>('login');
   const [loginEmail, setLoginEmail] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
+  const [loginHumanToken, setLoginHumanToken] = useState('');
 
   const [regName, setRegName] = useState('');
   const [regEmail, setRegEmail] = useState('');
   const [regPhone, setRegPhone] = useState('');
   const [regPassword, setRegPassword] = useState('');
+  const [regHumanToken, setRegHumanToken] = useState('');
+  const [botResetSignal, setBotResetSignal] = useState(0);
 
   const [submitting, setSubmitting] = useState(false);
   const [authError, setAuthError] = useState('');
@@ -69,10 +81,17 @@ export const AccountPage: React.FC<AccountPageProps> = ({
     setAuthError('');
     setSubmitting(true);
     try {
-      await onLogin(loginEmail.trim(), loginPassword);
+      await onLogin(loginEmail.trim(), loginPassword, loginHumanToken || undefined);
+      setLoginHumanToken('');
+      setBotResetSignal((n) => n + 1);
       setStatusMessage('Signed in. A sign-in confirmation has been sent to your email.');
     } catch (err) {
-      setAuthError(err instanceof Error ? err.message : 'Unable to sign in.');
+      const msg = err instanceof Error ? err.message : 'Unable to sign in.';
+      setAuthError(msg);
+      if (msg.toLowerCase().includes('bot') || msg.toLowerCase().includes('verification')) {
+        setLoginHumanToken('');
+        setBotResetSignal((n) => n + 1);
+      }
     } finally {
       setSubmitting(false);
     }
@@ -88,10 +107,18 @@ export const AccountPage: React.FC<AccountPageProps> = ({
         email: regEmail.trim(),
         phone: regPhone.trim() || undefined,
         password: regPassword,
+        humanToken: regHumanToken || undefined,
       });
+      setRegHumanToken('');
+      setBotResetSignal((n) => n + 1);
       setStatusMessage('Account created. A welcome email from KBI Outlet has been sent to you.');
     } catch (err) {
-      setAuthError(err instanceof Error ? err.message : 'Unable to create account.');
+      const msg = err instanceof Error ? err.message : 'Unable to create account.';
+      setAuthError(msg);
+      if (msg.toLowerCase().includes('bot') || msg.toLowerCase().includes('verification')) {
+        setRegHumanToken('');
+        setBotResetSignal((n) => n + 1);
+      }
     } finally {
       setSubmitting(false);
     }
@@ -202,6 +229,14 @@ export const AccountPage: React.FC<AccountPageProps> = ({
                 </div>
               </div>
 
+              <BotVerification
+                enabled={botProtectionEnabled}
+                value={loginHumanToken}
+                onVerify={setLoginHumanToken}
+                resetSignal={botResetSignal}
+                idPrefix="account-login-bot"
+              />
+
               <button
                 type="submit"
                 disabled={submitting}
@@ -272,6 +307,14 @@ export const AccountPage: React.FC<AccountPageProps> = ({
                   />
                 </div>
               </div>
+
+              <BotVerification
+                enabled={botProtectionEnabled}
+                value={regHumanToken}
+                onVerify={setRegHumanToken}
+                resetSignal={botResetSignal}
+                idPrefix="account-reg-bot"
+              />
 
               <button
                 type="submit"

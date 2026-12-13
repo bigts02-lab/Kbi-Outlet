@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useMotionValueEvent, useScroll } from 'motion/react';
 import { Heart, Menu, Search, ShieldCheck, ShoppingBag, User, X } from 'lucide-react';
 import type { BrandingSettings, CategoryFilter, RegisteredUser } from '../types/store';
 import { normalizeBrandingSettings } from '../utils/storeLogic';
+import { useBodyScrollLock } from '../utils/useBodyScrollLock';
 import { BrandLogo, BrandWordmark } from './BrandLogo';
 import { KBI_EASE } from './MotionPrimitives';
 
@@ -50,12 +51,42 @@ export const StoreHeader: React.FC<StoreHeaderProps> = ({
   const [searchOpen, setSearchOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
+  const headerWrapperRef = useRef<HTMLDivElement | null>(null);
 
   const { scrollY } = useScroll();
   useMotionValueEvent(scrollY, 'change', (latest) => {
     const next = latest > 24;
     if (next !== isScrolled) setIsScrolled(next);
   });
+
+  useBodyScrollLock(mobileMenuOpen);
+
+  useEffect(() => {
+    const el = headerWrapperRef.current;
+    if (!el || typeof document === 'undefined') return;
+    const syncStickyOffset = () => {
+      const h = Math.round(el.getBoundingClientRect().height);
+      if (h > 0) {
+        document.documentElement.style.setProperty('--kbi-sticky-top', `${h}px`);
+      }
+    };
+    syncStickyOffset();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(syncStickyOffset);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileMenuOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mobileMenuOpen]);
+
+  const showPromoBar = promoBannerEnabled && !dismissedBanner && Boolean(announcementText);
 
   const isAdminRoute = currentPath.startsWith('/admin');
 
@@ -80,8 +111,8 @@ export const StoreHeader: React.FC<StoreHeaderProps> = ({
   };
 
   return (
-    <div className="sticky top-0 z-40 w-full">
-      {promoBannerEnabled && !dismissedBanner && announcementText && (
+    <div ref={headerWrapperRef} className="sticky top-0 z-40 w-full">
+      {showPromoBar && (
         <div
           data-testid="promo-announcement-bar"
           className="flex h-9 items-center justify-between bg-[#16161A] px-4 text-xs text-[#E8E2D6] sm:px-8"
@@ -341,75 +372,90 @@ export const StoreHeader: React.FC<StoreHeaderProps> = ({
           )}
         </AnimatePresence>
 
-        {/* Mobile Nav Drawer */}
+        {/* Mobile Nav Drawer — locks background scroll so scrolling only happens inside menu */}
         <AnimatePresence>
           {mobileMenuOpen && (
-            <motion.nav
-              aria-label="Mobile collections"
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
-              exit={{ opacity: 0, height: 0 }}
-              transition={{ duration: 0.22, ease: KBI_EASE }}
-              className="overflow-hidden border-t border-[#EFECE6] bg-white lg:hidden"
-            >
-              <div className="flex flex-col gap-1.5 px-4 py-4">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMobileMenuOpen(false);
-                    onSelectCategoryPage('All');
-                  }}
-                  className="flex min-h-[44px] items-center justify-between border-b border-[#EFECE6] px-2 text-left text-base font-medium text-[#111113]"
-                >
-                  <span>Shop All</span>
-                  <span className="text-xs text-[#78716C]">Collection</span>
-                </button>
-                {navLinks.map((item) => (
+            <>
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.18 }}
+                onClick={() => setMobileMenuOpen(false)}
+                aria-hidden="true"
+                className={`fixed inset-x-0 bottom-0 z-30 bg-[#0A0A0C]/40 touch-none overscroll-none lg:hidden ${
+                  showPromoBar ? 'top-[6.25rem]' : 'top-16'
+                }`}
+              />
+              <motion.nav
+                aria-label="Mobile collections"
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: 'auto' }}
+                exit={{ opacity: 0, height: 0 }}
+                transition={{ duration: 0.22, ease: KBI_EASE }}
+                className={`relative z-40 overflow-y-auto overscroll-contain border-t border-[#EFECE6] bg-white shadow-xl lg:hidden ${
+                  showPromoBar ? 'max-h-[calc(100dvh-6.25rem)]' : 'max-h-[calc(100dvh-4rem)]'
+                }`}
+              >
+                <div className="flex flex-col gap-1.5 px-4 py-4 pb-8">
                   <button
-                    key={item.path}
                     type="button"
-                    onClick={() => handleLinkClick(item)}
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      onSelectCategoryPage('All');
+                    }}
                     className="flex min-h-[44px] items-center justify-between border-b border-[#EFECE6] px-2 text-left text-base font-medium text-[#111113]"
                   >
-                    <span>{item.label}</span>
-                    <span className="text-xs text-[#78716C]">View</span>
+                    <span>Shop All</span>
+                    <span className="text-xs text-[#78716C]">Collection</span>
                   </button>
-                ))}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMobileMenuOpen(false);
-                    onNavigate('/faq');
-                  }}
-                  className="flex min-h-[44px] items-center justify-between border-b border-[#EFECE6] px-2 text-left text-base font-medium text-[#111113]"
-                >
-                  <span>FAQ</span>
-                  <span className="text-xs text-[#78716C]">Help</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMobileMenuOpen(false);
-                    onNavigate('/returns');
-                  }}
-                  className="flex min-h-[44px] items-center justify-between border-b border-[#EFECE6] px-2 text-left text-base font-medium text-[#111113]"
-                >
-                  <span>Returns &amp; Cancel Order</span>
-                  <span className="text-xs text-[#78716C]">Support</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMobileMenuOpen(false);
-                    onNavigate('/contact');
-                  }}
-                  className="flex min-h-[44px] items-center justify-between px-2 text-left text-base font-medium text-[#111113]"
-                >
-                  <span>Contact Us</span>
-                  <span className="text-xs text-[#78716C]">Support</span>
-                </button>
-              </div>
-            </motion.nav>
+                  {navLinks.map((item) => (
+                    <button
+                      key={item.path}
+                      type="button"
+                      onClick={() => handleLinkClick(item)}
+                      className="flex min-h-[44px] items-center justify-between border-b border-[#EFECE6] px-2 text-left text-base font-medium text-[#111113]"
+                    >
+                      <span>{item.label}</span>
+                      <span className="text-xs text-[#78716C]">View</span>
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      onNavigate('/faq');
+                    }}
+                    className="flex min-h-[44px] items-center justify-between border-b border-[#EFECE6] px-2 text-left text-base font-medium text-[#111113]"
+                  >
+                    <span>FAQ</span>
+                    <span className="text-xs text-[#78716C]">Help</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      onNavigate('/returns');
+                    }}
+                    className="flex min-h-[44px] items-center justify-between border-b border-[#EFECE6] px-2 text-left text-base font-medium text-[#111113]"
+                  >
+                    <span>Returns &amp; Cancel Order</span>
+                    <span className="text-xs text-[#78716C]">Support</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      onNavigate('/contact');
+                    }}
+                    className="flex min-h-[44px] items-center justify-between px-2 text-left text-base font-medium text-[#111113]"
+                  >
+                    <span>Contact Us</span>
+                    <span className="text-xs text-[#78716C]">Support</span>
+                  </button>
+                </div>
+              </motion.nav>
+            </>
           )}
         </AnimatePresence>
       </header>

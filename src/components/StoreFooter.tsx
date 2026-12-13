@@ -4,6 +4,7 @@ import { ArrowRight, CheckCircle2 } from 'lucide-react';
 import type { BrandingSettings, CategoryFilter, SocialEnabledMap, SocialLinks } from '../types/store';
 import { getVisibleSocialPlatforms, normalizeBrandingSettings } from '../utils/storeLogic';
 import { BrandLogo, BrandWordmark } from './BrandLogo';
+import { BotVerification } from './BotVerification';
 import { KBI_EASE, RevealBlock } from './MotionPrimitives';
 import { SocialBrandIcon } from './SocialBrandIcons';
 
@@ -12,6 +13,7 @@ interface StoreFooterProps {
   promoCode: string;
   promoBannerEnabled: boolean;
   customOrdersEnabled: boolean;
+  botProtectionEnabled?: boolean;
   branding?: Partial<BrandingSettings>;
   socialLinks: SocialLinks;
   socialEnabled?: Partial<SocialEnabledMap>;
@@ -19,6 +21,12 @@ interface StoreFooterProps {
   onSelectCategory: (cat: CategoryFilter) => void;
   onNavigate: (path: string) => void;
   onRequestOwnerLogin: () => void;
+  onOpenCookiePreferences?: () => void;
+  onSubscribeNewsletter?: (payload: {
+    email: string;
+    accepted: boolean;
+    humanToken?: string;
+  }) => Promise<void>;
 }
 
 export const StoreFooter: React.FC<StoreFooterProps> = ({
@@ -26,6 +34,7 @@ export const StoreFooter: React.FC<StoreFooterProps> = ({
   promoCode,
   promoBannerEnabled,
   customOrdersEnabled,
+  botProtectionEnabled = true,
   branding,
   socialLinks,
   socialEnabled,
@@ -33,6 +42,8 @@ export const StoreFooter: React.FC<StoreFooterProps> = ({
   onSelectCategory,
   onNavigate,
   onRequestOwnerLogin,
+  onOpenCookiePreferences,
+  onSubscribeNewsletter,
 }) => {
   const resolvedBranding = normalizeBrandingSettings(branding);
   const showFooterLogo = resolvedBranding.logoEnabled && resolvedBranding.showLogoInFooter;
@@ -40,10 +51,13 @@ export const StoreFooter: React.FC<StoreFooterProps> = ({
   const [email, setEmail] = useState('');
   const [accepted, setAccepted] = useState(false);
   const [subscribed, setSubscribed] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [newsletterHumanToken, setNewsletterHumanToken] = useState('');
+  const [newsletterBotReset, setNewsletterBotReset] = useState(0);
   const [error, setError] = useState('');
   const [tapCount, setTapCount] = useState(0);
 
-  const handleSubscribe = (e: React.FormEvent) => {
+  const handleSubscribe = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
     if (!email.trim() || !email.includes('@')) {
@@ -54,7 +68,30 @@ export const StoreFooter: React.FC<StoreFooterProps> = ({
       setError('Please accept the KBI Outlet Privacy Policy to subscribe.');
       return;
     }
-    setSubscribed(true);
+    if (!onSubscribeNewsletter) {
+      setSubscribed(true);
+      return;
+    }
+    setSubmitting(true);
+    try {
+      await onSubscribeNewsletter({
+        email: email.trim(),
+        accepted,
+        humanToken: newsletterHumanToken || undefined,
+      });
+      setSubscribed(true);
+      setNewsletterHumanToken('');
+      setNewsletterBotReset((n) => n + 1);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Unable to subscribe right now.';
+      setError(msg);
+      if (msg.toLowerCase().includes('bot') || msg.toLowerCase().includes('verification')) {
+        setNewsletterHumanToken('');
+        setNewsletterBotReset((n) => n + 1);
+      }
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const handleCopyrightSecretTap = () => {
@@ -139,12 +176,21 @@ export const StoreFooter: React.FC<StoreFooterProps> = ({
                   />
                   <button
                     type="submit"
-                    className="inline-flex min-h-[48px] items-center justify-center gap-2 bg-[#111113] px-7 text-xs font-semibold tracking-wider text-white uppercase transition-colors hover:bg-[#292524] whitespace-nowrap shrink-0"
+                    disabled={submitting}
+                    className="inline-flex min-h-[48px] items-center justify-center gap-2 bg-[#111113] px-7 text-xs font-semibold tracking-wider text-white uppercase transition-colors hover:bg-[#292524] disabled:opacity-50 whitespace-nowrap shrink-0"
                   >
-                    <span>Sign Me Up</span>
+                    <span>{submitting ? 'Signing Up...' : 'Sign Me Up'}</span>
                     <ArrowRight className="h-4 w-4" />
                   </button>
                 </div>
+
+                <BotVerification
+                  enabled={botProtectionEnabled}
+                  value={newsletterHumanToken}
+                  onVerify={setNewsletterHumanToken}
+                  resetSignal={newsletterBotReset}
+                  idPrefix="newsletter-bot"
+                />
 
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#57534E]">
                   <label className="flex items-center gap-2.5 cursor-pointer">
@@ -174,7 +220,7 @@ export const StoreFooter: React.FC<StoreFooterProps> = ({
                   </span>
                 </div>
 
-                {error && <p className="text-xs font-medium text-[#9E2A2B]">{error}</p>}
+                {error && <p role="alert" className="text-xs font-medium text-[#9E2A2B]">{error}</p>}
               </form>
                 )}
               </AnimatePresence>
@@ -336,6 +382,17 @@ export const StoreFooter: React.FC<StoreFooterProps> = ({
                   Size Guide
                 </button>
               </li>
+              {onOpenCookiePreferences && (
+                <li>
+                  <button
+                    type="button"
+                    onClick={onOpenCookiePreferences}
+                    className="hover:text-white"
+                  >
+                    Cookie Settings
+                  </button>
+                </li>
+              )}
             </ul>
           </div>
 
@@ -398,17 +455,28 @@ export const StoreFooter: React.FC<StoreFooterProps> = ({
 
         <div className="mx-auto flex max-w-[1440px] flex-col items-start justify-between gap-3 pt-6 text-xs text-[#78716C] sm:flex-row sm:items-center">
           <span>KBI Outlet – Clothing for the Whole Family.</span>
-          <button
-            type="button"
-            onClick={handleCopyrightSecretTap}
-            onDoubleClick={() => {
-              setTapCount(0);
-              onRequestOwnerLogin();
-            }}
-            className="text-left text-xs text-[#78716C] hover:text-[#A8A29E] focus:outline-none"
-          >
-            © KBI Outlet. All rights reserved.
-          </button>
+          <div className="flex flex-wrap items-center gap-4">
+            {onOpenCookiePreferences && (
+              <button
+                type="button"
+                onClick={onOpenCookiePreferences}
+                className="text-left text-xs text-[#A8A29E] underline underline-offset-4 hover:text-white focus:outline-none"
+              >
+                Cookie Settings
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={handleCopyrightSecretTap}
+              onDoubleClick={() => {
+                setTapCount(0);
+                onRequestOwnerLogin();
+              }}
+              className="text-left text-xs text-[#78716C] hover:text-[#A8A29E] focus:outline-none"
+            >
+              © KBI Outlet. All rights reserved.
+            </button>
+          </div>
         </div>
       </div>
     </footer>

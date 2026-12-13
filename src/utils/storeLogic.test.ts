@@ -20,6 +20,18 @@ import {
   validateReturnInput,
   validateSlideInput,
 } from './storeLogic';
+import {
+  KBI_CONSENT_COOKIE,
+  parseConsentCookieValue,
+  parseCookieHeader,
+  resolveConsentDecision,
+  serializeConsentCookieValue,
+} from './cookieUtils';
+import {
+  generateBotArithmeticChallenge,
+  hashChallengeAnswer,
+  verifyChallengeAnswerHash,
+} from './botChallenge';
 import type { Product } from '../types/store';
 
 const sampleProducts: Product[] = [
@@ -360,4 +372,45 @@ test('admin credential helpers normalize email and validate login and password r
   });
   assert.equal(shortUpdate.valid, false);
   assert.ok(shortUpdate.errors.newPassword);
+});
+
+test('cookieUtils parses Cookie headers, serializes consent, and enforces decline vs accept decisions', () => {
+  const serialized = serializeConsentCookieValue({
+    preferences: false,
+    analytics: true,
+    updatedAt: '2026-12-13T00:00:00.000Z',
+  });
+  const header = `${KBI_CONSENT_COOKIE}=${encodeURIComponent(serialized)}; kbi_visitor_id=v_123`;
+  const parsedMap = parseCookieHeader(header);
+  assert.equal(parsedMap.kbi_visitor_id, 'v_123');
+
+  const consent = parseConsentCookieValue(parsedMap[KBI_CONSENT_COOKIE]);
+  assert.ok(consent);
+  assert.equal(consent.decided, true);
+  assert.equal(consent.essential, true);
+  assert.equal(consent.preferences, false);
+  assert.equal(consent.analytics, true);
+  assert.equal(parseConsentCookieValue('not-json'), null);
+
+  const declined = resolveConsentDecision({ action: 'decline_optional', preferences: true, analytics: true });
+  assert.equal(declined.essential, true);
+  assert.equal(declined.preferences, false);
+  assert.equal(declined.analytics, false);
+
+  const accepted = resolveConsentDecision({ action: 'accept_all', preferences: false, analytics: false });
+  assert.equal(accepted.preferences, true);
+  assert.equal(accepted.analytics, true);
+});
+
+test('botChallenge generates valid arithmetic SVG challenges and verifies HMAC-hashed answers', () => {
+  const challenge = generateBotArithmeticChallenge();
+  assert.ok(challenge.challengeId.length >= 16);
+  assert.ok(challenge.svgDataUri.startsWith('data:image/svg+xml;base64,'));
+  const svgXml = Buffer.from(challenge.svgDataUri.split(',')[1] || '', 'base64').toString('utf-8');
+  assert.ok(svgXml.includes('<svg'));
+
+  const secret = 'test-session-secret';
+  const expectedHash = hashChallengeAnswer(challenge.answer, challenge.challengeId, secret);
+  assert.equal(verifyChallengeAnswerHash(` ${challenge.answer} `, challenge.challengeId, expectedHash, secret), true);
+  assert.equal(verifyChallengeAnswerHash('9999', challenge.challengeId, expectedHash, secret), false);
 });

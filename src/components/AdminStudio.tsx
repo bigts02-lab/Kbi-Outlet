@@ -62,6 +62,7 @@ import {
   validateSlideInput,
 } from '../utils/storeLogic';
 import { AdminMediaPicker } from './AdminMediaPicker';
+import { useBodyScrollLock } from '../utils/useBodyScrollLock';
 import { PasswordInput } from './PasswordInput';
 import { AdminOrdersTab } from './admin/AdminOrdersTab';
 import { AdminRequestsSamplesTab } from './admin/AdminRequestsSamplesTab';
@@ -271,6 +272,17 @@ export const AdminStudio: React.FC<AdminStudioProps> = ({
   useEffect(() => {
     setDraftAdminEmail(adminEmail);
   }, [adminEmail]);
+
+  useBodyScrollLock(mobileSidebarOpen);
+
+  useEffect(() => {
+    if (!mobileSidebarOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileSidebarOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mobileSidebarOpen]);
 
   useEffect(() => {
     if (!adminToken) {
@@ -719,7 +731,7 @@ export const AdminStudio: React.FC<AdminStudioProps> = ({
   return (
     <section aria-label="KBI Outlet Admin Studio" className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-[1440px]">
       {/* Persistent Desktop Sidebar Menu */}
-      <aside className="hidden w-64 shrink-0 border-r border-[#E5E0D8] bg-white lg:block">
+      <aside className="hidden w-64 shrink-0 border-r border-[#E5E0D8] bg-white lg:sticky lg:top-[var(--kbi-sticky-top,64px)] lg:block lg:max-h-[calc(100dvh-var(--kbi-sticky-top,64px))] lg:self-start lg:overflow-y-auto">
         <div className="border-b border-[#EFECE6] p-5">
           <div className="flex items-center gap-3">
             <div className="bg-[#0A0A0C] p-1.5">
@@ -742,10 +754,13 @@ export const AdminStudio: React.FC<AdminStudioProps> = ({
 
       {/* Mobile Sidebar Menu Overlay */}
       {mobileSidebarOpen && (
-        <div className="fixed inset-0 z-50 flex lg:hidden">
-          <div className="fixed inset-0 bg-black/50" onClick={() => setMobileSidebarOpen(false)} />
-          <div className="relative z-10 w-72 bg-white shadow-xl">
-            <div className="flex items-center justify-between border-b border-[#EFECE6] p-4">
+        <div role="dialog" aria-modal="true" aria-label="Admin Menu" className="fixed inset-0 z-50 flex lg:hidden">
+          <div
+            className="fixed inset-0 bg-black/50 touch-none overscroll-none"
+            onClick={() => setMobileSidebarOpen(false)}
+          />
+          <div className="relative z-10 flex h-full w-72 flex-col bg-white shadow-xl">
+            <div className="flex shrink-0 items-center justify-between border-b border-[#EFECE6] p-4">
               <span className="font-display text-xl font-semibold text-[#111113]">Admin Menu</span>
               <button
                 type="button"
@@ -756,24 +771,38 @@ export const AdminStudio: React.FC<AdminStudioProps> = ({
                 <X className="h-4 w-4" />
               </button>
             </div>
-            {renderSidebarContent()}
+            <div className="flex-1 overflow-y-auto overscroll-contain">
+              {renderSidebarContent()}
+            </div>
           </div>
         </div>
       )}
 
       {/* Main Workspace */}
-      <div className="min-w-0 flex-1 px-4 py-6 sm:px-8">
+      <div className="min-w-0 flex-1 px-4 pb-6 pt-0 sm:px-8 lg:py-6">
+        {/* Sticky Mobile Admin Menu Bar */}
+        <div
+          data-testid="sticky-admin-menu-bar"
+          className="sticky top-[var(--kbi-sticky-top,64px)] z-30 -mx-4 mb-4 flex items-center justify-between gap-2 border-b border-[#E5E0D8] bg-white/95 px-4 py-2.5 backdrop-blur-md sm:-mx-8 sm:px-8 lg:hidden"
+        >
+          <button
+            type="button"
+            onClick={() => setMobileSidebarOpen(true)}
+            aria-expanded={mobileSidebarOpen}
+            aria-label="Admin Menu"
+            className="inline-flex min-h-[38px] items-center gap-2 border border-[#111113] bg-white px-3.5 text-xs font-semibold text-[#111113] transition-colors hover:bg-[#111113] hover:text-white"
+          >
+            <Menu className="h-4 w-4" />
+            <span>Admin Menu</span>
+          </button>
+          <span className="truncate text-xs font-semibold tracking-wide text-[#57534E]">
+            Admin / {activeNavMeta.label}
+          </span>
+        </div>
+
         {/* Top Breadcrumb Bar */}
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-[#E5E0D8] pb-4">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-[#E5E0D8] pb-4 pt-1 lg:pt-0">
           <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => setMobileSidebarOpen(true)}
-              className="inline-flex min-h-[38px] items-center gap-2 border border-[#D6CFC3] bg-white px-3 text-xs font-semibold text-[#111113] lg:hidden"
-            >
-              <Menu className="h-4 w-4" />
-              <span>Admin Menu</span>
-            </button>
             <div>
               <p className="text-xs text-[#78716C]">Admin / {activeNavMeta.label}</p>
               <h1 className="font-display text-2xl font-semibold text-[#111113] sm:text-3xl">
@@ -2238,6 +2267,34 @@ export const AdminStudio: React.FC<AdminStudioProps> = ({
                         setDraftSettings({
                           ...draftSettings,
                           preDispatchCancellationEnabled: e.target.checked,
+                        })
+                      }
+                      className="h-4 w-4 accent-[#111113]"
+                    />
+                  </label>
+                  <label className="flex cursor-pointer items-center justify-between gap-3 py-1 text-xs font-medium text-[#111113]">
+                    <span>Show Cookie Consent Banner (Accept / Decline)</span>
+                    <input
+                      type="checkbox"
+                      checked={draftSettings.cookieConsentEnabled}
+                      onChange={(e) =>
+                        setDraftSettings({
+                          ...draftSettings,
+                          cookieConsentEnabled: e.target.checked,
+                        })
+                      }
+                      className="h-4 w-4 accent-[#111113]"
+                    />
+                  </label>
+                  <label className="flex cursor-pointer items-center justify-between gap-3 py-1 text-xs font-medium text-[#111113]">
+                    <span>Require &ldquo;Verify You&rsquo;re Not a Bot&rdquo; Check on Forms</span>
+                    <input
+                      type="checkbox"
+                      checked={draftSettings.botProtectionEnabled}
+                      onChange={(e) =>
+                        setDraftSettings({
+                          ...draftSettings,
+                          botProtectionEnabled: e.target.checked,
                         })
                       }
                       className="h-4 w-4 accent-[#111113]"

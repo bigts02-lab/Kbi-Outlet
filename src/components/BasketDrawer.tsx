@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { ArrowRight, Minus, Plus, ShoppingBag, Trash2, X } from 'lucide-react';
 import type { CartItem, CurrencyCode } from '../types/store';
 import { calculateCartTotals, formatPrice } from '../utils/storeLogic';
+import { useBodyScrollLock } from '../utils/useBodyScrollLock';
 import { KBI_EASE } from './MotionPrimitives';
 
 interface BasketDrawerProps {
@@ -26,6 +27,8 @@ export const BasketDrawer: React.FC<BasketDrawerProps> = ({
   onRemoveItem,
   onNavigate,
 }) => {
+  useBodyScrollLock(open);
+
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -55,7 +58,7 @@ export const BasketDrawer: React.FC<BasketDrawerProps> = ({
             exit={{ opacity: 0 }}
             transition={{ duration: 0.22 }}
             onClick={onClose}
-            className="fixed inset-0 bg-[#0A0A0C]/50"
+            className="fixed inset-0 bg-[#0A0A0C]/50 touch-none overscroll-none"
           />
 
           <motion.aside
@@ -103,7 +106,7 @@ export const BasketDrawer: React.FC<BasketDrawerProps> = ({
             )}
 
             {/* Items List */}
-            <div className="flex-1 overflow-y-auto px-5 py-4">
+            <div className="flex-1 overflow-y-auto overscroll-contain px-5 py-4">
               {items.length === 0 ? (
                 <div className="flex h-full flex-col items-center justify-center py-12 text-center">
                   <ShoppingBag className="h-10 w-10 text-[#A8A29E]" />
